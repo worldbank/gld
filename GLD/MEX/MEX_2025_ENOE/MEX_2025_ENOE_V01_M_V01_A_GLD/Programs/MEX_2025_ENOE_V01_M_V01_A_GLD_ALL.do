@@ -36,8 +36,13 @@
 -----------------------------------------------------------------------
 <_Version Control_>
 
+* Date: [2026-11-24] - [Used secondary-job ISIC codes for industrycat10_2 fallbacks]
+* Date: [2026-11-24] - [Restricted minimum-wage median calculation to the current zone]
 * 
 
+* Date: [2026-11-24] - [Converted subnatid3 from loc to string]
+* Date: [2026-11-24] - [Revised hsize to count members with sdem_par_c 101-599]
+* Date: [2026-11-24] - [Classified migrated_binary using observed migration responses and module age]
 </_Version Control_>
 
 -------------------------------------------------------------------------*/
@@ -80,7 +85,7 @@ local out_file "`level_2_harm'_ALL.dta"
 
 * All steps necessary to merge datasets (if several) to have all elements needed to produce
 
-
+/*
 
 * We want all variables to have the prefix of its source but for the variables
 * that we use for merging. We create a local with the ones we exclude 
@@ -309,7 +314,7 @@ drop scian
 * Save the file
 save "`path_in_stata'/ENOE_2025.dta", replace
 
-
+*/
 
 * Call the file directly (quicker)
 * For the first time, use the above outcommented code
@@ -403,6 +408,10 @@ use "`path_in_stata'/ENOE_2025.dta", clear
 
 
 *<_hhid_>
+	* Remove existing ID helpers before rebuilding the identifiers
+	foreach idvar in ent_str v_sel_str n_ren_str con_str upm_str n_pro_viv_str n_hog_str h_mud_str tipo_str hhid pid {
+		capture drop `idvar'
+	}
 /* <_hhid_note>
 
 	For ENOE-N years, we need the additional tipo (standard from now on) and mes_cal as well as
@@ -415,9 +424,11 @@ use "`path_in_stata'/ENOE_2025.dta", clear
 
 	tostring (ent v_sel mes_cal n_ren), gen(ent_str v_sel_str mes_cal_str n_ren_str) format("%02.0f")
 	tostring con, gen(con_str) format("%05.0f")
+	tostring upm, gen(upm_str) format("%07.0f")
+	tostring n_pro_viv, gen(n_pro_viv_str) format("%04.0f")
 	tostring (n_hog h_mud tipo), gen(n_hog_str h_mud_str tipo_str) format("%01.0f")
 
-	egen hhid=concat(ent_str con_str v_sel_str n_hog_str h_mud_str tipo_str)
+	egen hhid=concat(ent_str con_str upm_str n_pro_viv_str v_sel_str n_hog_str h_mud_str tipo_str)
 	label var hhid "Household ID"
 	assert !missing(hhid)
 *</_hhid_>
@@ -573,7 +584,7 @@ use "`path_in_stata'/ENOE_2025.dta", clear
 
 *<_subnatid3_>
 *selected towns within selected cities from states
-	gen byte subnatid3 = loc
+	gen subnatid3 = string(loc) if !missing(loc)
 	label var subnatid3 "Subnational ID at Third Administrative Level"
 *</_subnatid3_>
 
@@ -633,7 +644,7 @@ use "`path_in_stata'/ENOE_2025.dta", clear
 {
 
 *<_hsize_>
-	bysort hhid quarter: gen hsize=_N if sdem_par_c<400 | inrange(sdem_par_c,600,999)
+	bysort hhid quarter: egen hsize = total(inrange(sdem_par_c, 101, 599))
 	* Domestic workers (codes 600), Guests (700s) and non-defined (999) are
 	* not counted
 	label var hsize "Household size"
@@ -745,9 +756,13 @@ use "`path_in_stata'/ENOE_2025.dta", clear
 
 
 *<_migrated_binary_>
-	gen migrated_binary = 0
-	* Migrated if either in different country or state (20a) or a different municipality (20b)
-	replace migrated_binary = 1 if inrange(sdem_cs_p20a_1,2,4) | sdem_cs_p20b_1 == 2
+	gen migrated_binary = .
+	* The module applies from the minimum age defined in migrated_mod_age
+	replace migrated_binary = 1 if age >= migrated_mod_age & ///
+		(inrange(sdem_cs_p20a_1, 2, 4) | sdem_cs_p20b_1 == 2)
+	* No migration: lived in the same state and municipality one year ago
+	replace migrated_binary = 0 if age >= migrated_mod_age & ///
+		sdem_cs_p20a_1 == 1 & sdem_cs_p20b_1 == 1
 	label de lblmigrated_binary 0 "No" 1 "Yes", replace
 	label values migrated_binary lblmigrated_binary
 	label var migrated_binary "Individual has migrated"
@@ -773,7 +788,7 @@ use "`path_in_stata'/ENOE_2025.dta", clear
 	replace migrated_from_cat = 3 if sdem_cs_p20a_1 == 1 & sdem_cs_p20b_1 == 2
 	replace migrated_from_cat = 4 if sdem_cs_p20a_1 == 2
 	replace migrated_from_cat = 5 if inrange(sdem_cs_p20a_1,3,4)
-	replace migrated_from_cat = . if migrated_binary == 1
+	replace migrated_from_cat = . if migrated_binary != 1
 	label de lblmigrated_from_cat 1 "From same admin3 area" 2 "From same admin2 area" 3 "From same admin1 area" 4 "From other admin1 area" 5 "From other country"
 	label values migrated_from_cat lblmigrated_from_cat
 	label var migrated_from_cat "Category of migration area"
@@ -1098,26 +1113,42 @@ foreach v of local ed_var {
 
 {
 *<_lstatus_>
+	gen byte lstatus = .
 
-	gen byte lstatus=1 if inlist(coe1_p1,1,2) | coe1_p1a1==1 | coe1_p1a2==2 ///
-	| coe1_p1b==1 | inrange(coe1_p1c,1,4) | coe1_p1d==1 | coe1_p1e==1
-	replace lstatus=2 if (coe1_p2_1==1 | coe1_p2_2==2 | coe1_p2_3==3)
-	replace lstatus=3 if coe1_p2_4==4
-	replace lstatus=. if age < minlaborage & age != .
+	* Employed
+	replace lstatus = 1 if coe1_p1 == 1 | ///
+		coe1_p1a1 == 1 | coe1_p1a2 == 2 | ///
+		(coe1_p1b == 1 & ///
+			(inrange(coe1_p1c, 1, 4) | coe1_p1d == 1 | coe1_p1e == 1))
+
+	* Unemployed: searched and was available to work
+	replace lstatus = 2 if ///
+		(coe1_p2_1 == 1 | coe1_p2_2 == 2 | coe1_p2_3 == 3) & ///
+		coe1_p2c == 1
+
+	* Remaining cases are outside the labour force
+	replace lstatus = 3 if missing(lstatus)
+
+	* Exclude people below the minimum labour age
+	replace lstatus = . if age < minlaborage & age != .
+
 	label var lstatus "Labor status"
-	la de lbllstatus 1 "Employed" 2 "Unemployed" 3 "Non-LF"
+	label define lbllstatus 1 "Employed" 2 "Unemployed" 3 "Non-LF", replace
 	label values lstatus lbllstatus
 *</_lstatus_>
 
 
 *<_potential_lf_>
-	gen byte potential_lf = .
-	replace potential_lf=1 if lstatus==3
-	replace potential_lf = . if age < minlaborage & age != .
-	replace potential_lf = 0 if lstatus != 3
-	label var potential_lf "Potential labour force status"
-	la de lblpotential_lf 0 "No" 1 "Yes"
-	label values potential_lf lblpotential_lf
+gen byte potential_lf = .
+
+replace potential_lf = 0 if lstatus == 3
+
+replace potential_lf = 1 if lstatus == 3 & ///
+    (coe1_p2_1 == 1 | coe1_p2_2 == 2 | coe1_p2_3 == 3)
+
+label var potential_lf "Potential labour force status"
+label define lblpotential_lf 0 "No" 1 "Yes", replace
+label values potential_lf lblpotential_lf
 *</_potential_lf_>
 
 
@@ -1340,7 +1371,7 @@ foreach v of local ed_var {
 			replace salary_cat = 7 if wage_no_compen > `min_sal_`i''*10 & !mi(wage_no_compen)
 			
 			* Collapse, prep data 
-			collapse (p50) wage_no_compen, by(salary_cat)
+			collapse (p50) wage_no_compen if sdem_zona == `i', by(salary_cat)
 			rename wage_no_compen salary_estimate
 			rename salary_cat coe2_p6c
 			gen sdem_zona = `i'
@@ -1627,16 +1658,16 @@ foreach num of numlist 1/15 99 {
 	replace industrycat10_2 = 10 if inrange(ind_helper, 85, 99)
 	
 	* Add in cases with letters
-	replace industrycat10_2 = 1  if inlist(isic_1, "A") & mi(industrycat10_2)
-	replace industrycat10_2 = 2  if inlist(isic_1, "B") & mi(industrycat10_2)
-	replace industrycat10_2 = 3  if inlist(isic_1, "C") & mi(industrycat10_2)
-	replace industrycat10_2 = 4  if inlist(isic_1, "D", "E") & mi(industrycat10_2)
-	replace industrycat10_2 = 5  if inlist(isic_1, "F") & mi(industrycat10_2)
-	replace industrycat10_2 = 6  if inlist(isic_1, "G", "I") & mi(industrycat10_2)
-	replace industrycat10_2 = 7  if inlist(isic_1, "H", "J") & mi(industrycat10_2)
-	replace industrycat10_2 = 8  if inlist(isic_1, "K", "L", "M", "N") & mi(industrycat10_2)
-	replace industrycat10_2 = 9  if inlist(isic_1, "O") & mi(industrycat10_2)
-	replace industrycat10_2 = 10 if inlist(isic_1, "P", "Q", "R", "S", "T", "U") & mi(industrycat10_2)
+	replace industrycat10_2 = 1  if inlist(isic_2, "A") & mi(industrycat10_2)
+	replace industrycat10_2 = 2  if inlist(isic_2, "B") & mi(industrycat10_2)
+	replace industrycat10_2 = 3  if inlist(isic_2, "C") & mi(industrycat10_2)
+	replace industrycat10_2 = 4  if inlist(isic_2, "D", "E") & mi(industrycat10_2)
+	replace industrycat10_2 = 5  if inlist(isic_2, "F") & mi(industrycat10_2)
+	replace industrycat10_2 = 6  if inlist(isic_2, "G", "I") & mi(industrycat10_2)
+	replace industrycat10_2 = 7  if inlist(isic_2, "H", "J") & mi(industrycat10_2)
+	replace industrycat10_2 = 8  if inlist(isic_2, "K", "L", "M", "N") & mi(industrycat10_2)
+	replace industrycat10_2 = 9  if inlist(isic_2, "O") & mi(industrycat10_2)
+	replace industrycat10_2 = 10 if inlist(isic_2, "P", "Q", "R", "S", "T", "U") & mi(industrycat10_2)
 	
 	replace industrycat10_2 = . if mi(empstat_2)
 	drop ind_helper
