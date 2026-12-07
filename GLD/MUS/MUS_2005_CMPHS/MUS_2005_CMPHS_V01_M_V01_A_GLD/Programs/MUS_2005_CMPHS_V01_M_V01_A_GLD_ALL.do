@@ -35,9 +35,6 @@
 -----------------------------------------------------------------------
 <_Version Control_>
 
-* Date: [YYYY-MM-DD] - [Description of changes]
-* Date: [YYYY-MM-DD] - [Description of changes]
-
 </_Version Control_>
 
 -------------------------------------------------------------------------*/
@@ -573,16 +570,18 @@ label var ed_mod_age "Education module application age"
 *<_educat7_>
 	gen byte educat7=.
 	replace educat7=1 if educlevel==1
-	replace educat7=2 if educlevel>=11 & educlevel<=16
-	replace educat7=3 if inlist(educlevel, 16, 17)
-	replace educat7=4 if educlevel>=21 & educlevel<=23
-	replace educat7=5 if educlevel>=24 & educlevel<=28
+	* No schooling requires an explicit never-attended response and no other studies.
+	replace educat7 = 1 if age >= 5 & !missing(age) & missing(educlevel) & schoolatt == 3 ///
+	    & whenstudied == 4 & missing(qualcourse)
+	* Count a primary or secondary pass, not attendance in the examination grade.
+	replace educat7=2 if inrange(educlevel, 11, 16)
+	replace educat7=3 if educlevel == 17
+	replace educat7=4 if inrange(educlevel, 21, 25)
+	replace educat7=5 if inrange(educlevel, 26, 28)
 	
-	* Use ISCED from field of study vble
-	gen qual1d = int(qualcourse/100)
-	replace educat7=6 if inlist(qual1d, 4, 5)
-	replace educat7=7 if inlist(qual1d, 6, 7, 8)
-	drop qual1d
+	* The 4xx diploma / 5xx degree split is inferred from the verified 2001-02 codes.
+	replace educat7 = 6 if inrange(qualcourse, 400, 499)
+	replace educat7 = 7 if inrange(qualcourse, 500, 599)
 	
 	label var educat7 "Level of education 1"
 	la de lbleducat7 1 "No education" 2 "Primary incomplete" 3 "Primary complete" 4 "Secondary incomplete" 5 "Secondary complete" 6 "Higher than secondary but not university" 7 "University incomplete or complete"
@@ -712,17 +711,37 @@ foreach ed_var of local ed_vars {
 *<_lstatus_>
 	gen byte lstatus=.
 	replace lstatus=1 if work==1 | activities==1 | awayfromwk==1
-	replace lstatus=2 if work==2 & lookingwork==1
-	replace lstatus=3 if lstatus!=1 & availwork==2
+	* Require a Yes to availability as well as job search. Do not overwrite employment.
+	* A jobseeker without an availability answer remains unclassified.
+	replace lstatus = 2 if missing(lstatus) & work == 2 & lookingwork == 1 ///
+	    & availwork == 1
+	replace lstatus = 3 if missing(lstatus) & availwork == 2
+	* Available non-seekers with a documented reason are outside the labour force.
+	* Exclude source code 8 (new job/business starting soon) from this fallback.
+	replace lstatus = 3 if missing(lstatus) & work == 2 & activities == 2 ///
+	    & awayfromwk == 2 & lookingwork == 2 & availwork == 1 ///
+	    & inrange(whynotlook, 1, 12) & whynotlook != 8
 	replace lstatus=. if age<12
 	label var lstatus "Labor status"
 	la de lbllstatus 1 "Employed" 2 "Unemployed" 3 "Non-LF"
 	label values lstatus lbllstatus
+	* Available future starters and current Employment Service registrants.
+	replace lstatus = 2 if (lstatus == 3 | missing(lstatus)) & age >= minlaborage & !missing(age) ///
+	    & work == 2 & activities == 2 & awayfromwk == 2 ///
+	    & lookingwork == 2 & availwork == 1 & (whynotlook == 8 | registered == 1)
+	* The remaining 11 eligible records did not meet either labour-force definition.
+	replace lstatus = 3 if missing(lstatus) & !missing(age, minlaborage) & age >= minlaborage
+	assert inlist(lstatus, 1, 2, 3) if !missing(age, minlaborage) & age >= minlaborage
 *</_lstatus_>
 
 
 *<_potential_lf_>
 	gen byte potential_lf = .
+	* Unavailable jobseekers and available non-searchers outside the labour force.
+	replace potential_lf = 1 if lstatus == 3 & lookingwork == 1 & availwork == 2
+	replace potential_lf = 1 if lstatus == 3 & lookingwork == 2 & availwork == 1
+	replace potential_lf = 0 if lstatus == 3 & lookingwork == 2 & availwork == 2
+	* A missing response does not imply no search or no availability.
 	replace potential_lf = . if age < minlaborage & !missing(age)
 	replace potential_lf = . if lstatus != 3
 	label var potential_lf "Potential labour force status"
@@ -744,7 +763,7 @@ foreach ed_var of local ed_vars {
 *<_nlfreason_>
 	gen byte nlfreason=whynotavail if lstatus==3
 	recode nlfreason (5 = 4) (6 = 5)
-	replace nlfreason=. if lstatus!=3
+	replace nlfreason=. if lstatus!=3 | availwork==1
 	label var nlfreason "Reason not in the labor force"
 	la de lblnlfreason 1 "Student" 2 "Housekeeper" 3 "Retired" 4 "Disabled" 5 "Other"
 	label values nlfreason lblnlfreason
@@ -1029,19 +1048,21 @@ foreach ed_var of local ed_vars {
 
 
 *<_occup_orig_2_>
-	gen occup_orig_2 = .
+	gen occup_orig_2 = string(secondocc, "%02.0f") if lstatus == 1 & otherjob == 1 & !missing(secondocc)
 	label var occup_orig_2 "Original occupation record secondary job 7 day recall"
 *</_occup_orig_2_>
 
 
 *<_occup_isco_2_>
-	gen occup_isco_2 = ""
+	* The second job uses the same two-digit ISCO-88 groups as the main job.
+	* Preserve raw code 95 (1 record), but it does not map to ISCO-88.
+	gen occup_isco_2 = occup_orig_2 + "00" if !missing(occup_orig_2) & occup_orig_2 != "95"
 	label var occup_isco_2 "ISCO code of secondary job 7 day recall"
 *</_occup_isco_2_>
 
 
 *<_occup_2_>
-	gen byte occup_2=.
+	gen byte occup_2 = real(substr(occup_isco_2, 1, 1)) if !missing(occup_isco_2)
 	label var occup_2 "1 digit occupational classification secondary job 7 day recall"
 	label values occup_2 lbloccup
 *</_occup_2_>

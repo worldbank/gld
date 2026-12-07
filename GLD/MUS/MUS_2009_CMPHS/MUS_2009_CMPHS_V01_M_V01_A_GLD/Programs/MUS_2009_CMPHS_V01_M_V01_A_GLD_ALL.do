@@ -19,24 +19,21 @@
 <_Data collection from_>		01/2009 </_Data collection from_>
 <_Data collection to_>			12/2009 </_Data collection to_>
 <_Source of dataset_> 			Statistics Mauritius </_Source of dataset_>
-<_Sample size (HH)_> 			6,480 </_Sample size (HH)_>
-<_Sample size (IND)_> 			24,393 </_Sample size (IND)_>
+<_Sample size (HH)_> 			11,280 </_Sample size (HH)_>
+<_Sample size (IND)_> 			30,650 </_Sample size (IND)_>
 <_Sampling method_> 			Two-stage sampling design </_Sampling method_>
 <_Geographic coverage_> 		National </_Geographic coverage_>
 <_Currency_> 					Rupee </_Currency_>
 
 -----------------------------------------------------------------------
 <_ICLS Version_>				ICLS 13 </_ICLS Version_>
-<_ISCED Version_>				ISCED 1976 </_ISCED Version_>
+<_ISCED Version_>				Not coded: educat_isced is not constructed </_ISCED Version_>
 <_ISCO Version_>				ISCO 1988 </_ISCO Version_>
 <_OCCUP National_>				National Classification of Occupations rev 1 </_OCCUP National_>
 <_ISIC Version_>				ISIC version 3 </_ISIC Version_>
 <_INDUS National_>				National Standard Industrial Classification of Economic Activities rev 1 </_INDUS National_> 
 -----------------------------------------------------------------------
 <_Version Control_>
-
-* Date: [YYYY-MM-DD] - [Description of changes]
-* Date: [YYYY-MM-DD] - [Description of changes]
 
 </_Version Control_>
 
@@ -116,7 +113,8 @@ use "`path_in_stata'/CMPHS 2009FINAL.dta", clear
 
 
 *<_isced_version_>
-    gen isced_version = "isced_76"
+    * No ISCED attainment variable is constructed for this round.
+    gen isced_version = ""
     label var isced_version "Version of ISCED used for educat_isced"
 *</_isced_version_>
 
@@ -195,7 +193,7 @@ use "`path_in_stata'/CMPHS 2009FINAL.dta", clear
 
 
 *<_weight_>
-	gen double weight=1
+	gen double weight = newweight
 	label var weight "Survey sampling weight"
 *</_weight_>
 
@@ -383,6 +381,19 @@ use "`path_in_stata'/CMPHS 2009FINAL.dta", clear
 	label var relationharm "Relationship to the head of household - Harmonized"
 	la de lblrelationharm  1 "Head of household" 2 "Spouse" 3 "Children" 4 "Parents" 5 "Other relatives" 6 "Other and non-relatives"
 	label values relationharm  lblrelationharm
+	* After the initial mapping, 1 household lacked a head; none had multiple heads.
+	* Choose the oldest observed male, or the oldest observed female if there is no male.
+	tempvar head_order head_count head_candidate
+	gen long `head_order' = _n
+	bysort hhid: egen int `head_count' = total(relationharm == 1)
+	gen byte `head_candidate' = !missing(hhid, age) & inlist(male, 0, 1) ///
+	    & (`head_count' == 0 | relationharm == 1)
+	gsort hhid -`head_candidate' -male -age pid `head_order'
+	by hhid: replace relationharm = 1 if `head_count' == 0 & `head_candidate' & _n == 1
+	* With multiple reported heads, rank only those heads and recode the others.
+	by hhid: replace relationharm = 5 if `head_count' > 1 & `head_candidate'[1] & _n > 1 & relationharm == 1
+	sort `head_order'
+	drop `head_order' `head_count' `head_candidate'
 *</_relationharm_>
 
 
@@ -543,7 +554,8 @@ label var ed_mod_age "Education module application age"
 
 *<_school_>
 	gen byte school=schoolatt
-	recode school  (2/4=0) 
+	* Never attended and not yet at school are both non-attendance.
+	recode school (1=1) (2/6=0) (else=.)
 	replace school=. if age<6
 	label var school "Attending school"
 	la de lblschool 0 "No" 1 "Yes"
@@ -569,15 +581,19 @@ label var ed_mod_age "Education module application age"
 *<_educat7_>
 	gen byte educat7=.
 	replace educat7=1 if educlevel==1
-	replace educat7=2 if educlevel>=11 & educlevel<=16
-	replace educat7=3 if inlist(educlevel, 16, 17)
-	replace educat7=4 if educlevel>=21 & educlevel<=26
-	replace educat7=5 if educlevel>=27 & educlevel<=31
+	* No schooling requires an explicit never-attended response and no other studies.
+	replace educat7 = 1 if age >= 5 & !missing(age) & missing(educlevel) & inlist(schoolatt, 4, 5) ///
+	    & whenstudied == 5 & missing(qualcourse)
+	* Count a primary or secondary pass, not attendance in the examination grade.
+	replace educat7=2 if inrange(educlevel, 11, 16)
+	replace educat7=3 if educlevel == 17
+	replace educat7=4 if inrange(educlevel, 21, 28)
+	replace educat7=5 if inrange(educlevel, 29, 31)
 
-	* Use ISCED from field of study vble
+	* Apply the 2008 undergraduate/postgraduate coding to the same three-digit series (inferred).
 	gen qual1d = int(qualcourse/100)
-	replace educat7=6 if inlist(qual1d, 4, 5)
-	replace educat7=7 if inlist(qual1d, 6, 7, 8)
+	replace educat7=6 if qual1d == 4
+	replace educat7=7 if inlist(qual1d, 5, 6)
 	drop qual1d
 	
 	label var educat7 "Level of education 1"
@@ -708,17 +724,37 @@ foreach ed_var of local ed_vars {
 *<_lstatus_>
 	gen byte lstatus=.
 	replace lstatus=1 if work==1 | activities==1 | awayfromwk==1
-	replace lstatus=2 if work==2 & lookingwork==1
-	replace lstatus=3 if lstatus!=1 & availwork==2
+	* Require a Yes to availability as well as job search. Do not overwrite employment.
+	* A jobseeker without an availability answer remains unclassified.
+	replace lstatus = 2 if missing(lstatus) & work == 2 & lookingwork == 1 ///
+	    & availwork == 1
+	replace lstatus = 3 if missing(lstatus) & availwork == 2
+	* Available non-seekers with a documented reason are outside the labour force.
+	* Exclude source code 8 (new job/business starting soon) from this fallback.
+	replace lstatus = 3 if missing(lstatus) & work == 2 & activities == 2 ///
+	    & awayfromwk == 2 & lookingwork == 2 & availwork == 1 ///
+	    & inrange(whynotlook, 1, 13) & whynotlook != 8
 	replace lstatus=. if age<12
 	label var lstatus "Labor status"
 	la de lbllstatus 1 "Employed" 2 "Unemployed" 3 "Non-LF"
 	label values lstatus lbllstatus
+	* Available future starters and current Employment Service registrants.
+	replace lstatus = 2 if (lstatus == 3 | missing(lstatus)) & age >= minlaborage & !missing(age) ///
+	    & work == 2 & activities == 2 & awayfromwk == 2 ///
+	    & lookingwork == 2 & availwork == 1 & (whynotlook == 8 | regempser == 1)
+	* The remaining 2 eligible records did not meet either labour-force definition.
+	replace lstatus = 3 if missing(lstatus) & !missing(age, minlaborage) & age >= minlaborage
+	assert inlist(lstatus, 1, 2, 3) if !missing(age, minlaborage) & age >= minlaborage
 *</_lstatus_>
 
 
 *<_potential_lf_>
 	gen byte potential_lf = .
+	* Unavailable jobseekers and available non-searchers outside the labour force.
+	replace potential_lf = 1 if lstatus == 3 & lookingwork == 1 & availwork == 2
+	replace potential_lf = 1 if lstatus == 3 & lookingwork == 2 & availwork == 1
+	replace potential_lf = 0 if lstatus == 3 & lookingwork == 2 & availwork == 2
+	* A missing response does not imply no search or no availability.
 	replace potential_lf = . if age < minlaborage & !missing(age)
 	replace potential_lf = . if lstatus != 3
 	label var potential_lf "Potential labour force status"
@@ -849,6 +885,8 @@ foreach ed_var of local ed_vars {
 
 *<_occup_isco_>
 	gen occup_isco = occup_orig + "00" if !missing(occup_orig) & lstatus == 1
+	* Two source code 99 records are unspecified, not ISCO-88 division 99.
+	replace occup_isco = "" if occup_orig == "99"
 	label var occup_isco "ISCO code of primary job 7 day recall"
 *</_occup_isco_>
 
@@ -857,6 +895,7 @@ foreach ed_var of local ed_vars {
 *<_occup_>
 	gen occup = substr(occup_isco, 1, 1)
     destring occup, replace
+	replace occup = 99 if occup_orig == "99" & lstatus == 1
     label var occup "1 digit occupational classification, primary job 7 day recall"
     label define lbloccup 1 "Managers" 2 "Professionals" 3 "Technicians" 4 "Clerks" 5 "Service and market sales workers" 6 "Skilled agricultural" 7 "Craft workers" 8 "Machine operators" 9 "Elementary occupations" 10 "Armed forces" 99 "Others", replace
     label values occup lbloccup

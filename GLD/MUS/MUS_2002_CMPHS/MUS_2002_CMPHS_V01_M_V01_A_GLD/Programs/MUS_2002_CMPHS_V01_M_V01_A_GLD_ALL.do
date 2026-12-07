@@ -35,9 +35,6 @@
 -----------------------------------------------------------------------
 <_Version Control_>
 
-* Date: [YYYY-MM-DD] - [Description of changes]
-* Date: [YYYY-MM-DD] - [Description of changes]
-
 </_Version Control_>
 
 -------------------------------------------------------------------------*/
@@ -291,8 +288,6 @@ use "`path_in_stata'/CMPHS 02.dta", clear
 
 </_subnatidsurvey_note> */
 	gen str subnatidsurvey = ""
-	replace subnatidsurvey = "1 - Urban" if urban == 1
-	replace subnatidsurvey = "0 - Rural" if urban == 0
 	label var subnatidsurvey "Administrative level at which survey is representative"
 *</_subnatidsurvey_>
 
@@ -561,18 +556,23 @@ label var ed_mod_age "Education module application age"
 
 
 *<_educat7_>
-	gen byte educat7=.
-	* K-12 education
-	replace educat7=1 if q204educlevel==1
-	replace educat7=2 if q204educlevel>=11 & q204educlevel<=15
-	replace educat7=3 if q204educlevel==16
-	replace educat7=4 if q204educlevel>=21 & q204educlevel<=23
-	replace educat7=5 if q204educlevel>=24 & q204educlevel<=26
-	
-	* In ISCED, first digit = 5 means diploma
-	gen qual1d = int(q206qualcourse/100)
-	replace educat7=6 if inlist(qual1d, 4, 5)
-	drop qual1d
+
+	* No exam result is recorded: use the last grade of former pupils as a completion proxy.
+	gen byte educat7 = .
+	replace educat7 = 1 if q204educlevel == 1
+	* No schooling requires an explicit never-attended response and no other studies.
+	replace educat7 = 1 if age >= 5 & !missing(age) & missing(q204educlevel) & q203schattps == 3 ///
+	    & q205schattoe == 3 & missing(q206qualcourse)
+	replace educat7 = 2 if inrange(q204educlevel, 11, 15) | (q204educlevel == 16 & q203schattps == 1)
+	replace educat7 = 3 if q204educlevel == 16 & q203schattps == 2
+	replace educat7 = 4 if inrange(q204educlevel, 21, 24) | (q204educlevel == 25 & q203schattps == 1)
+	replace educat7 = 5 if (q204educlevel == 25 & q203schattps == 2) | q204educlevel == 26
+
+	* Tables 4-5 distinguish diploma (4xx) and degree (5xx) programs, past or current.
+	replace educat7 = 6 if inrange(q206qualcourse, 400, 499)
+	replace educat7 = 7 if inrange(q206qualcourse, 500, 599)
+	* Q5.9 identifies an IT degree independently when the main course code is missing.
+	replace educat7 = 7 if missing(q206qualcourse) & q59itqual == 6
 	
 	replace educat7=. if age<ed_mod_age
 	label var educat7 "Level of education 1"

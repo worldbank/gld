@@ -20,7 +20,7 @@
 <_Data collection to_>			12/2006 </_Data collection to_>
 <_Source of dataset_> 			Statistics Mauritius </_Source of dataset_>
 <_Sample size (HH)_> 			11,280 </_Sample size (HH)_>
-<_Sample size (IND)_> 			41,559 </_Sample size (IND)_>
+<_Sample size (IND)_> 			30,934 </_Sample size (IND)_>
 <_Sampling method_> 			Two-stage sampling design </_Sampling method_>
 <_Geographic coverage_> 		National </_Geographic coverage_>
 <_Currency_> 					Rupee </_Currency_>
@@ -34,9 +34,6 @@
 <_INDUS National_>				National Standard Industrial Classification of Economic Activities </_INDUS National_>
 -----------------------------------------------------------------------
 <_Version Control_>
-
-* Date: [YYYY-MM-DD] - [Description of changes]
-* Date: [YYYY-MM-DD] - [Description of changes]
 
 </_Version Control_>
 
@@ -81,7 +78,7 @@ local out_file "`level_2_harm'_ALL.dta"
 
 * All steps necessary to merge datasets (if several) to have all elements needed to produce
 * harmonized output in a single file
-use "`path_in_stata'/CMPHS06.dta", clear
+use "`path_in_stata'/CMPHS 2006.dta", clear
 
 
 
@@ -199,7 +196,7 @@ use "`path_in_stata'/CMPHS06.dta", clear
 
 
 *<_weight_>
-	gen double weight=1
+	gen double weight = newweight if newweight > 0 & !missing(newweight)
 	label var weight "Survey sampling weight"
 *</_weight_>
 
@@ -573,15 +570,19 @@ label var ed_mod_age "Education module application age"
 *<_educat7_>
 	gen byte educat7=.
 	replace educat7=1 if educlevel==1
-	replace educat7=2 if educlevel>=11 & educlevel<=16
-	replace educat7=3 if inlist(educlevel, 16, 17)
-	replace educat7=4 if educlevel>=21 & educlevel<=26
-	replace educat7=5 if educlevel>=27 & educlevel<=31
+	* No schooling requires an explicit never-attended response and no other studies.
+	replace educat7 = 1 if age >= 5 & !missing(age) & missing(educlevel) & inlist(schoolatt, 3, 4) ///
+	    & whenstudied == 4 & missing(qualcourse)
+	* Count a primary or secondary pass, not attendance in the examination grade.
+	replace educat7=2 if inrange(educlevel, 11, 16)
+	replace educat7=3 if educlevel == 17
+	replace educat7=4 if inrange(educlevel, 21, 28)
+	replace educat7=5 if inrange(educlevel, 29, 31)
 
-	* Use ISCED from field of study vble
+	* Q1.10 coding guide: 5 is undergraduate and 6 is postgraduate.
 	gen qual1d = int(qualcourse/100)
-	replace educat7=6 if inlist(qual1d, 4, 5)
-	replace educat7=7 if inlist(qual1d, 6, 7, 8)
+	replace educat7=6 if qual1d == 4
+	replace educat7=7 if inlist(qual1d, 5, 6)
 	drop qual1d
 	
 	label var educat7 "Level of education 1"
@@ -712,17 +713,37 @@ foreach ed_var of local ed_vars {
 *<_lstatus_>
 	gen byte lstatus=.
 	replace lstatus=1 if work==1 | activities==1 | awayfromwrk==1
-	replace lstatus=2 if work==2 & lookingwork==1
-	replace lstatus=3 if lstatus!=1 & availwork==2
+	* Require a Yes to availability as well as job search. Do not overwrite employment.
+	* A jobseeker without an availability answer remains unclassified.
+	replace lstatus = 2 if missing(lstatus) & work == 2 & lookingwork == 1 ///
+	    & availwork == 1
+	replace lstatus = 3 if missing(lstatus) & availwork == 2
+	* Available non-seekers with a documented reason are outside the labour force.
+	* Exclude source code 8 (new job/business starting soon) from this fallback.
+	replace lstatus = 3 if missing(lstatus) & work == 2 & activities == 2 ///
+	    & awayfromwrk == 2 & lookingwork == 2 & availwork == 1 ///
+	    & inrange(whynotlook, 1, 12) & whynotlook != 8
 	replace lstatus=. if age<12
 	label var lstatus "Labor status"
 	la de lbllstatus 1 "Employed" 2 "Unemployed" 3 "Non-LF"
 	label values lstatus lbllstatus
+	* Available future starters and current Employment Service registrants.
+	replace lstatus = 2 if (lstatus == 3 | missing(lstatus)) & age >= minlaborage & !missing(age) ///
+	    & work == 2 & activities == 2 & awayfromwrk == 2 ///
+	    & lookingwork == 2 & availwork == 1 & (whynotlook == 8 | regempser == 1)
+	* The remaining 5 eligible records did not meet either labour-force definition.
+	replace lstatus = 3 if missing(lstatus) & !missing(age, minlaborage) & age >= minlaborage
+	assert inlist(lstatus, 1, 2, 3) if !missing(age, minlaborage) & age >= minlaborage
 *</_lstatus_>
 
 
 *<_potential_lf_>
 	gen byte potential_lf = .
+	* Unavailable jobseekers and available non-searchers outside the labour force.
+	replace potential_lf = 1 if lstatus == 3 & lookingwork == 1 & availwork == 2
+	replace potential_lf = 1 if lstatus == 3 & lookingwork == 2 & availwork == 1
+	replace potential_lf = 0 if lstatus == 3 & lookingwork == 2 & availwork == 2
+	* A missing response does not imply no search or no availability.
 	replace potential_lf = . if age < minlaborage & !missing(age)
 	replace potential_lf = . if lstatus != 3
 	label var potential_lf "Potential labour force status"
@@ -979,8 +1000,9 @@ foreach ed_var of local ed_vars {
 
 {
 *<_empstat_2_>
-* Not provided here
-	gen byte empstat_2=.
+	* Q2.14 records employment status at the second job.
+	recode secondempstatus (1=3) (2=4) (3=1) (4 5=2) (6=5) (else=.), gen(empstat_2)
+	replace empstat_2 = . if lstatus != 1 | otherjob != 1
 	label var empstat_2 "Employment status during past week secondary job 7 day recall"
 	label values empstat_2 lblempstat
 *</_empstat_2_>

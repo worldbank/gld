@@ -20,7 +20,7 @@
 <_Data collection to_>			12/2008 </_Data collection to_>
 <_Source of dataset_> 			Statistics Mauritius </_Source of dataset_>
 <_Sample size (HH)_> 			11,280 </_Sample size (HH)_>
-<_Sample size (IND)_> 			41,121 </_Sample size (IND)_>
+<_Sample size (IND)_> 			31,054 </_Sample size (IND)_>
 <_Sampling method_> 			Two-stage sampling design </_Sampling method_>
 <_Geographic coverage_> 		National </_Geographic coverage_>
 <_Currency_> 					Rupee </_Currency_>
@@ -34,9 +34,6 @@
 <_INDUS National_>				National Standard Industrial Classification of Economic Activities </_INDUS National_>
 -----------------------------------------------------------------------
 <_Version Control_>
-
-* Date: [YYYY-MM-DD] - [Description of changes]
-* Date: [YYYY-MM-DD] - [Description of changes]
 
 </_Version Control_>
 
@@ -81,7 +78,8 @@ local out_file "`level_2_harm'_ALL.dta"
 
 * All steps necessary to merge datasets (if several) to have all elements needed to produce
 * harmonized output in a single file
-use "`path_in_stata'/CMPHS2008.dta", clear
+use "`path_in_stata'/CMPHS08.dta", clear
+rename occupation occup
 
 
 
@@ -202,7 +200,7 @@ use "`path_in_stata'/CMPHS2008.dta", clear
 
 
 *<_weight_>
-	gen double weight=1
+	gen double weight = newweight if newweight > 0 & !missing(newweight)
 	label var weight "Survey sampling weight"
 *</_weight_>
 
@@ -550,7 +548,8 @@ label var ed_mod_age "Education module application age"
 
 *<_school_>
 	gen byte school=schoolatt
-	recode school  (2/4=0) 
+	* Never attended and not yet at school are both non-attendance.
+	recode school (1=1) (2/6=0) (else=.)
 	replace school=. if age<6
 	label var school "Attending school"
 	la de lblschool 0 "No" 1 "Yes"
@@ -576,14 +575,18 @@ label var ed_mod_age "Education module application age"
 *<_educat7_>
 	gen byte educat7=.
 	replace educat7=1 if educlevel==1
-	replace educat7=2 if educlevel>=11 & educlevel<=16
-	replace educat7=3 if inlist(educlevel, 16, 17)
-	replace educat7=4 if educlevel>=21 & educlevel<=26
-	replace educat7=5 if educlevel>=27 & educlevel<=31
-	* Use ISCED from field of study vble
+	* No schooling requires an explicit never-attended response and no other studies.
+	replace educat7 = 1 if age >= 5 & !missing(age) & missing(educlevel) & inlist(schoolatt, 4, 5) ///
+	    & whenstudied == 5 & missing(qualcourse)
+	* Count a primary or secondary pass, not attendance in the examination grade.
+	replace educat7=2 if inrange(educlevel, 11, 16)
+	replace educat7=3 if educlevel == 17
+	replace educat7=4 if inrange(educlevel, 21, 28)
+	replace educat7=5 if inrange(educlevel, 29, 31)
+	* Q1.10 coding guide: 5 is undergraduate and 6 is postgraduate.
 	gen qual1d = int(qualcourse/100)
-	replace educat7=6 if inlist(qual1d, 4, 5)
-	replace educat7=7 if inlist(qual1d, 6, 7, 8)
+	replace educat7=6 if qual1d == 4
+	replace educat7=7 if inlist(qual1d, 5, 6)
 	drop qual1d
 	
 	label var educat7 "Level of education 1"
@@ -713,17 +716,37 @@ foreach ed_var of local ed_vars {
 *<_lstatus_>
 	gen byte lstatus=.
 	replace lstatus=1 if work==1 | activities==1 | awayfromwk==1
-	replace lstatus=2 if work==2 & lookingwork==1
-	replace lstatus=3 if lstatus!=1 & availwork==2
+	* Require a Yes to availability as well as job search. Do not overwrite employment.
+	* A jobseeker without an availability answer remains unclassified.
+	replace lstatus = 2 if missing(lstatus) & work == 2 & lookingwork == 1 ///
+	    & availwork == 1
+	replace lstatus = 3 if missing(lstatus) & availwork == 2
+	* Available non-seekers with a documented reason are outside the labour force.
+	* Exclude source code 8 (new job/business starting soon) from this fallback.
+	replace lstatus = 3 if missing(lstatus) & work == 2 & activities == 2 ///
+	    & awayfromwk == 2 & lookingwork == 2 & availwork == 1 ///
+	    & inrange(whynotlook, 1, 13) & whynotlook != 8
 	replace lstatus=. if age<12
 	label var lstatus "Labor status"
 	la de lbllstatus 1 "Employed" 2 "Unemployed" 3 "Non-LF"
 	label values lstatus lbllstatus
+	* Available future starters and current Employment Service registrants.
+	replace lstatus = 2 if (lstatus == 3 | missing(lstatus)) & age >= minlaborage & !missing(age) ///
+	    & work == 2 & activities == 2 & awayfromwk == 2 ///
+	    & lookingwork == 2 & availwork == 1 & (whynotlook == 8 | regempser == 1)
+	* The remaining 5 eligible records did not meet either labour-force definition.
+	replace lstatus = 3 if missing(lstatus) & !missing(age, minlaborage) & age >= minlaborage
+	assert inlist(lstatus, 1, 2, 3) if !missing(age, minlaborage) & age >= minlaborage
 *</_lstatus_>
 
 
 *<_potential_lf_>
 	gen byte potential_lf = .
+	* Unavailable jobseekers and available non-searchers outside the labour force.
+	replace potential_lf = 1 if lstatus == 3 & lookingwork == 1 & availwork == 2
+	replace potential_lf = 1 if lstatus == 3 & lookingwork == 2 & availwork == 1
+	replace potential_lf = 0 if lstatus == 3 & lookingwork == 2 & availwork == 2
+	* A missing response does not imply no search or no availability.
 	replace potential_lf = . if age < minlaborage & !missing(age)
 	replace potential_lf = . if lstatus != 3
 	label var potential_lf "Potential labour force status"
@@ -933,7 +956,12 @@ foreach ed_var of local ed_vars {
 
 
 *<_healthins_>
-	gen byte healthins=.
+	gen byte healthins = .
+	* Q4.9-Q4.10: the job provides insurance if the employer pays all or part of it.
+	* Leave 14 contradictory raw responses and unknown payer responses unclassified.
+	replace healthins = 1 if lstatus == 1 & healthinsurance == 1 & inlist(paidinsemployer, 1, 2)
+	replace healthins = 0 if lstatus == 1 & healthinsurance == 1 & paidinsemployer == 3
+	replace healthins = 0 if lstatus == 1 & healthinsurance == 2 & !inlist(paidinsemployer, 1, 2)
 	label var healthins "Employment has health insurance primary job 7 day recall"
 	la de lblhealthins 0 "Without health insurance" 1 "With health insurance"
 	label values healthins lblhealthins
@@ -941,7 +969,11 @@ foreach ed_var of local ed_vars {
 
 
 *<_socialsec_>
-	gen byte socialsec=.
+	gen byte socialsec = .
+	* Q2.11 records own and employer National Pensions Scheme contributions.
+	replace socialsec = 1 if lstatus == 1 & (nps == 1 | empnps == 1)
+	replace socialsec = 0 if lstatus == 1 & nps == 2 & empnps == 2
+	* Employer code 3 is not listed in the questionnaire; do not treat it as No.
 	label var socialsec "Employment has social security insurance primary job 7 day recall"
 	la de lblsocialsec 1 "With social security" 0 "Without social secturity"
 	label values socialsec lblsocialsec
@@ -998,7 +1030,7 @@ foreach ed_var of local ed_vars {
 
 
 *<_industry_orig_2_>
-	gen industry_orig_2= string(secondact, "%05.0f") if !missing(secondact)
+	gen industry_orig_2= string(secondact, "%02.0f") if !missing(secondact)
 	replace industry_orig_2= "" if lstatus!=1 | missing(empstat_2)
 	label var industry_orig_2 "Original survey industry code, secondary job 7 day recall"
 *</_industry_orig_2_>
@@ -1013,7 +1045,8 @@ foreach ed_var of local ed_vars {
 
 *<_industrycat10_2_>
     destring isic_2d_2, gen(industrycat10_2)
-    recode industrycat10_2 (1/3=1) ( 11/14=2) (15/37=3) (40/41=4) (45=5) (50/55=6) (60/64=7) (65/74=8) (75=9) (76/95=10) (99=.)
+	recode industrycat10_2 (1/3 5=1) (10/14=2) (15/37=3) (40/41=4) (45=5) ///
+	    (50/55=6) (60/64=7) (65/74=8) (75=9) (80/99=10) (else=.)
     replace industrycat10_2 = . if lstatus != 1
 	label var industrycat10_2 "1 digit industry classification, secondary job 7 day recall"
 	label values industrycat10_2 lblindustrycat10

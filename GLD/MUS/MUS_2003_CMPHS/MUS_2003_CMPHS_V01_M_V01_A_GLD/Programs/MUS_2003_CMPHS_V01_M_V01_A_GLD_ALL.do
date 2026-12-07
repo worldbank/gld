@@ -35,9 +35,6 @@
 -----------------------------------------------------------------------
 <_Version Control_>
 
-* Date: [YYYY-MM-DD] - [Description of changes]
-* Date: [YYYY-MM-DD] - [Description of changes]
-
 </_Version Control_>
 
 -------------------------------------------------------------------------*/
@@ -289,8 +286,6 @@ use "`path_in_stata'/CMHS2003.dta", clear
 
 *<_subnatidsurvey_>
     gen str subnatidsurvey = ""
-    replace subnatidsurvey = "1 - Urban" if urban == 1
-    replace subnatidsurvey = "0 - Rural" if urban == 0
     label var subnatidsurvey "Administrative level at which survey is representative"
 *</_subnatidsurvey_>
 
@@ -546,22 +541,21 @@ use "`path_in_stata'/CMHS2003.dta", clear
 
 
 *<_educat7_>
-    gen byte educat7 = .
 
-   	* K-12 education
-	replace educat7=1 if q24educlevel==1
-	replace educat7=2 if q24educlevel>=11 & q24educlevel<=15
-	replace educat7=3 if q24educlevel==16
-	replace educat7=4 if q24educlevel>=21 & q24educlevel<=23
-	* We set Forms 4, 5 and 6 as higher than secondary
-	replace educat7=5 if q24educlevel>=24 & q24educlevel<=26
-	
-	
-	* In ISCED, first digit = 5 means diploma
-	gen qual1d = int(q26qualcourse/100)
-	replace educat7=6 if inlist(qual1d, 4, 5)
-	replace educat7=7 if inlist(qual1d, 6, 7, 8)
-	drop qual1d
+	* No exam result is recorded: use the last grade of former pupils as a completion proxy.
+	gen byte educat7 = .
+	replace educat7 = 1 if q24educlevel == 1
+	* No schooling requires an explicit never-attended response and no other studies.
+	replace educat7 = 1 if age >= 5 & !missing(age) & missing(q24educlevel) & q23schoolatt == 3 ///
+	    & q25whenstudied == 3 & missing(q26qualcourse)
+	replace educat7 = 2 if inrange(q24educlevel, 11, 15) | (q24educlevel == 16 & q23schoolatt == 1)
+	replace educat7 = 3 if q24educlevel == 16 & q23schoolatt == 2
+	replace educat7 = 4 if inrange(q24educlevel, 21, 24) | (q24educlevel == 25 & q23schoolatt == 1)
+	replace educat7 = 5 if (q24educlevel == 25 & q23schoolatt == 2) | q24educlevel == 26
+
+	* The 4xx diploma / 5xx degree split is inferred from the verified 2001-02 codes.
+	replace educat7 = 6 if inrange(q26qualcourse, 400, 499)
+	replace educat7 = 7 if inrange(q26qualcourse, 500, 599)
 	
     label var educat7 "Level of education 1"
     label define lbleducat7 1 "No education" 2 "Primary incomplete" 3 "Primary complete" 4 "Secondary incomplete" 5 "Secondary complete" 6 "Higher than secondary but not university" 7 "University incomplete or complete", replace
@@ -691,13 +685,21 @@ use "`path_in_stata'/CMHS2003.dta", clear
 * Assume temporary absence since that is often the case
 * Also, temporary absent were not asked unemployment questions, so survey logic assumes they are employed
     gen byte lstatus = .
-    replace lstatus = 1 if q301work == 1 | q303awayfromwrk == 1
-    replace lstatus = 2 if q301work == 2 & q304lookforwrk == 1 & q311availwrk == 1
+    * Q3.2 sends affirmative small activities directly to the job module (209 records).
+    replace lstatus = 1 if q301work == 1 | q302activities == 1 | q303awayfromwrk == 1
+    replace lstatus = 2 if missing(lstatus) & q301work == 2 & q304lookforwrk == 1 & q311availwrk == 1
     replace lstatus = 3 if (lstatus != 1 & q311availwrk == 2) | (lstatus != 1 & q304lookforwrk == 2)
     replace lstatus = . if age < minlaborage & !missing(age)
     label var lstatus "Labor status"
     label define lbllstatus 1 "Employed" 2 "Unemployed" 3 "Non-LF", replace
     label values lstatus lbllstatus
+	* Available future starters qualify even without general job search.
+	replace lstatus = 2 if (lstatus == 3 | missing(lstatus)) & age >= minlaborage & !missing(age) ///
+	    & q301work == 2 & q302activities == 2 & q303awayfromwrk == 2 ///
+	    & q304lookforwrk == 2 & q311availwrk == 1 & q310whynotlook == 7
+    * The remaining 19 eligible records did not meet either labour-force definition.
+    replace lstatus = 3 if missing(lstatus) & !missing(age, minlaborage) & age >= minlaborage
+    assert inlist(lstatus, 1, 2, 3) if !missing(age, minlaborage) & age >= minlaborage
 *</_lstatus_>
 
 
@@ -782,6 +784,7 @@ use "`path_in_stata'/CMHS2003.dta", clear
 *<_industrycat_isic_>
     gen industrycat_isic = string(q320aactivity, "%02.0f") + "00" if !missing(q320aactivity)
     replace industrycat_isic = "" if inlist(q320aactivity, 4, 81, 38, 54, 82, 0)
+	replace industrycat_isic = "" if lstatus != 1
     label var industrycat_isic "ISIC code of primary job 7 day recall"
 *</_industrycat_isic_>
 
@@ -858,7 +861,7 @@ use "`path_in_stata'/CMHS2003.dta", clear
 
 *<_wage_no_compen_>
     gen double wage_no_compen = q3251ncome
-    replace wage_no_compen = . if lstatus == 2 | lstatus == 3
+    replace wage_no_compen = . if lstatus != 1
     replace wage_no_compen = . if wage_no_compen == 99999
     replace wage_no_compen = 0 if empstat == 2
     label var wage_no_compen "Last wage payment primary job 7 day recall"
@@ -867,7 +870,7 @@ use "`path_in_stata'/CMHS2003.dta", clear
 
 *<_unitwage_>
     gen byte unitwage = 5 if !missing(wage_no_compen)
-    replace unitwage = . if lstatus == 2 | lstatus == 3
+    replace unitwage = . if lstatus != 1
     label var unitwage "Last wages' time unit primary job 7 day recall"
     label define lblunitwage 1 "Daily" 2 "Weekly" 3 "Every two weeks" 4 "Bimonthly" 5 "Monthly" 6 "Trimester" 7 "Biannual" 8 "Annually" 9 "Hourly" 10 "Other", replace
     label values unitwage lblunitwage
@@ -877,7 +880,7 @@ use "`path_in_stata'/CMHS2003.dta", clear
 *<_whours_>
     gen whours = q324hoursworked
 	recode whours (0 99 = .)
-    replace whours = . if lstatus == 2 | lstatus == 3
+    replace whours = . if lstatus != 1
     label var whours "Hours of work in last week primary job 7 day recall"
 *</_whours_>
 

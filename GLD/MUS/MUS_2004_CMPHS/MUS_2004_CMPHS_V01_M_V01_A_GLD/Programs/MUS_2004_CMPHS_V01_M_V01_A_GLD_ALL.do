@@ -19,8 +19,8 @@
 <_Data collection from_>		01/2004 </_Data collection from_>
 <_Data collection to_>			12/2004 </_Data collection to_>
 <_Source of dataset_> 			Statistics Mauritius </_Source of dataset_>
-<_Sample size (HH)_> 			8,640 </_Sample size (HH)_>
-<_Sample size (IND)_> 			32,626 </_Sample size (IND)_>
+<_Sample size (HH)_> 			8,643 </_Sample size (HH)_>
+<_Sample size (IND)_> 			26,550 </_Sample size (IND)_>
 <_Sampling method_> 			Two-stage sampling design </_Sampling method_>
 <_Geographic coverage_> 		National </_Geographic coverage_>
 <_Currency_> 					Rupee </_Currency_>
@@ -34,9 +34,6 @@
 <_INDUS National_>				National Standard Industrial Classification of Economic Activities </_INDUS National_>
 -----------------------------------------------------------------------
 <_Version Control_>
-
-* Date: [YYYY-MM-DD] - [Description of changes]
-* Date: [YYYY-MM-DD] - [Description of changes]
 
 </_Version Control_>
 
@@ -239,7 +236,7 @@ use "`path_in_stata'/CMPHS 04.dta", clear
 
 
 *<_weight_>
-	gen double weight=1
+	gen double weight = newweight
 	label var weight "Survey sampling weight"
 *</_weight_>
 
@@ -427,6 +424,19 @@ use "`path_in_stata'/CMPHS 04.dta", clear
 	label var relationharm "Relationship to the head of household - Harmonized"
 	la de lblrelationharm  1 "Head of household" 2 "Spouse" 3 "Children" 4 "Parents" 5 "Other relatives" 6 "Other and non-relatives"
 	label values relationharm  lblrelationharm
+	* After the initial mapping, 3 households lacked a head; none had multiple heads.
+	* Choose the oldest observed male, or the oldest observed female if there is no male.
+	tempvar head_order head_count head_candidate
+	gen long `head_order' = _n
+	bysort hhid: egen int `head_count' = total(relationharm == 1)
+	gen byte `head_candidate' = !missing(hhid, age) & inlist(male, 0, 1) ///
+	    & (`head_count' == 0 | relationharm == 1)
+	gsort hhid -`head_candidate' -male -age pid `head_order'
+	by hhid: replace relationharm = 1 if `head_count' == 0 & `head_candidate' & _n == 1
+	* With multiple reported heads, rank only those heads and recode the others.
+	by hhid: replace relationharm = 5 if `head_count' > 1 & `head_candidate'[1] & _n > 1 & relationharm == 1
+	sort `head_order'
+	drop `head_order' `head_count' `head_candidate'
 *</_relationharm_>
 
 
@@ -611,19 +621,20 @@ label var ed_mod_age "Education module application age"
 
 
 *<_educat7_>
-	* Here information is only provided for K-12 (up to Form 6, nothing to identify post-secondary)
 	gen byte educat7=.
-	replace educat7=1 if educattain==1 
-	replace educat7=2 if educattain>=11 & educattain<=16
-	replace educat7=3 if inlist(educattain, 16, 17)
-	replace educat7=4 if educattain>=21 & educattain<=23
-	replace educat7=5 if educattain>=24 & educattain<=28
+	replace educat7=1 if educattain==1
+	* No schooling requires an explicit never-attended response and no other studies.
+	replace educat7 = 1 if age >= 5 & !missing(age) & missing(educattain) & schoolatt == 3 ///
+	    & whenstud == 4 & missing(qualcourse)
+	* Count a primary or secondary pass, not attendance in the examination grade.
+	replace educat7=2 if inrange(educattain, 11, 16)
+	replace educat7=3 if educattain == 17
+	replace educat7=4 if inrange(educattain, 21, 25)
+	replace educat7=5 if inrange(educattain, 26, 28)
 	
-	* Use ISCED from field of study vble
-	gen qual1d = int(qualcourse/100)
-	replace educat7=6 if inlist(qual1d, 4, 5)
-	replace educat7=7 if inlist(qual1d, 6, 7, 8)
-	drop qual1d
+	* The 4xx diploma / 5xx degree split is inferred from the verified 2001-02 codes.
+	replace educat7 = 6 if inrange(qualcourse, 400, 499)
+	replace educat7 = 7 if inrange(qualcourse, 500, 599)
 	
 	label var educat7 "Level of education 1"
 	la de lbleducat7 1 "No education" 2 "Primary incomplete" 3 "Primary complete" 4 "Secondary incomplete" 5 "Secondary complete" 6 "Higher than secondary but not university" 7 "University incomplete or complete"
@@ -753,17 +764,37 @@ foreach ed_var of local ed_vars {
 *<_lstatus_>
 	gen byte lstatus=.
 	replace lstatus=1 if work==1 | activities==1 | awayfrwk==1
-	replace lstatus=2 if work==2 & lookfrwk==1
-	replace lstatus=3 if lstatus!=1 & availwk==2
+	* Require a Yes to availability as well as job search. Do not overwrite employment.
+	* A jobseeker without an availability answer remains unclassified.
+	replace lstatus = 2 if missing(lstatus) & work == 2 & lookfrwk == 1 ///
+	    & availwk == 1
+	replace lstatus = 3 if missing(lstatus) & availwk == 2
+	* Available non-seekers with a documented reason are outside the labour force.
+	* Exclude source code 8 (new job/business starting soon) from this fallback.
+	replace lstatus = 3 if missing(lstatus) & work == 2 & activities == 2 ///
+	    & awayfrwk == 2 & lookfrwk == 2 & availwk == 1 ///
+	    & inrange(whynotlk, 1, 11) & whynotlk != 8
 	replace lstatus=. if age<12
 	label var lstatus "Labor status"
 	la de lbllstatus 1 "Employed" 2 "Unemployed" 3 "Non-LF"
 	label values lstatus lbllstatus
+	* Available future starters qualify even without general job search.
+	replace lstatus = 2 if (lstatus == 3 | missing(lstatus)) & age >= minlaborage & !missing(age) ///
+	    & work == 2 & activities == 2 & awayfrwk == 2 ///
+	    & lookfrwk == 2 & availwk == 1 & whynotlk == 8
+	* The remaining 6 eligible records did not meet either labour-force definition.
+	replace lstatus = 3 if missing(lstatus) & !missing(age, minlaborage) & age >= minlaborage
+	assert inlist(lstatus, 1, 2, 3) if !missing(age, minlaborage) & age >= minlaborage
 *</_lstatus_>
 
 
 *<_potential_lf_>
 	gen byte potential_lf = .
+	* Unavailable jobseekers and available non-searchers outside the labour force.
+	replace potential_lf = 1 if lstatus == 3 & lookfrwk == 1 & availwk == 2
+	replace potential_lf = 1 if lstatus == 3 & lookfrwk == 2 & availwk == 1
+	replace potential_lf = 0 if lstatus == 3 & lookfrwk == 2 & availwk == 2
+	* A missing response does not imply no search or no availability.
 	replace potential_lf = . if age < minlaborage & !missing(age)
 	replace potential_lf = . if lstatus != 3
 	label var potential_lf "Potential labour force status"
@@ -979,7 +1010,10 @@ foreach ed_var of local ed_vars {
 
 
 *<_socialsec_>
-	gen byte socialsec=.
+	gen byte socialsec = .
+	* Q2.22 asks about pension contributions for the current job, including self-employment.
+	replace socialsec = 1 if lstatus == 1 & nps == 1
+	replace socialsec = 0 if lstatus == 1 & nps == 2
 	label var socialsec "Employment has social security insurance primary job 7 day recall"
 	la de lblsocialsec 1 "With social security" 0 "Without social secturity"
 	label values socialsec lblsocialsec

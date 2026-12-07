@@ -20,23 +20,20 @@
 <_Data collection to_>			12/2011 </_Data collection to_>
 <_Source of dataset_> 			Statistics Mauritius </_Source of dataset_>
 <_Sample size (HH)_> 			11,280 </_Sample size (HH)_>
-<_Sample size (IND)_> 			41,671 </_Sample size (IND)_>
+<_Sample size (IND)_> 			31,600 </_Sample size (IND)_>
 <_Sampling method_> 			Two-stage sampling design </_Sampling method_>
 <_Geographic coverage_> 		National </_Geographic coverage_>
 <_Currency_> 					Rupee </_Currency_>
 
 -----------------------------------------------------------------------
 <_ICLS Version_>				ICLS 13 </_ICLS Version_>
-<_ISCED Version_>				ISCED 1997 </_ISCED Version_>
+<_ISCED Version_>				Not coded: educat_isced is not constructed </_ISCED Version_>
 <_ISCO Version_>				ISCO 2008 </_ISCO Version_>
 <_OCCUP National_>				National Classification of Occupations rev 2 </_OCCUP National_>
 <_ISIC Version_>				ISIC version 4 </_ISIC Version_>
 <_INDUS National_>				National Standard Industrial Classification of Economic Activities rev 2 </_INDUS National_> 
 -----------------------------------------------------------------------
 <_Version Control_>
-
-* Date: [YYYY-MM-DD] - [Description of changes]
-* Date: [YYYY-MM-DD] - [Description of changes]
 
 </_Version Control_>
 
@@ -116,7 +113,8 @@ use "`path_in_stata'/CMPHS2011.dta", clear
 
 
 *<_isced_version_>
-    gen isced_version = "isced_97"
+    * No ISCED attainment variable is constructed for this round.
+    gen isced_version = ""
     label var isced_version "Version of ISCED used for educat_isced"
 *</_isced_version_>
 
@@ -187,7 +185,7 @@ use "`path_in_stata'/CMPHS2011.dta", clear
 
 
 *<_weight_>
-	gen double weight=1
+	gen double weight = newweight
 	label var weight "Survey sampling weight"
 *</_weight_>
 
@@ -259,7 +257,18 @@ use "`path_in_stata'/CMPHS2011.dta", clear
 
 	
 *<_subnatid1_>
-    gen subnatid1 = ""
+	* The 2011 district dictionary uses the same codes as 2010.
+	gen subnatid1 = ""
+	replace subnatid1 = "1 - Port Louis"         if district == 11
+	replace subnatid1 = "2 - Pamplemousses"      if district == 12
+	replace subnatid1 = "3 - Riviere-du-Rempart" if district == 13
+	replace subnatid1 = "4 - Flacq"              if district == 14
+	replace subnatid1 = "5 - Grand Port"         if district == 15
+	replace subnatid1 = "6 - Savanne"            if district == 16
+	replace subnatid1 = "7 - Plaine-Wilhems"     if district == 17
+	replace subnatid1 = "8 - Moka"               if district == 18
+	replace subnatid1 = "9 - Black River"        if district == 19
+	replace subnatid1 = "10 - Rodrigues"         if district == 1
     label var subnatid1 "Subnational ID at First Administrative Level"
 *</_subnatid1_>
 
@@ -525,7 +534,8 @@ label var ed_mod_age "Education module application age"
 
 *<_school_>
 	gen byte school=schoolatt
-	recode school  (2/4=0) 
+	* Never attended and not yet at school are both non-attendance.
+	recode school (1=1) (2/6=0) (else=.)
 	replace school=. if age<6
 	label var school "Attending school"
 	la de lblschool 0 "No" 1 "Yes"
@@ -549,8 +559,21 @@ label var ed_mod_age "Education module application age"
 
 
 *<_educat7_>
-* The educlevel variable here is at the three digits. in the questinonaire, only two digits. odd!
-	gen byte educat7=.
+	* The three-digit raw code combines school attendance (first digit) and Q1.9 level (last two).
+	* Standalone 4-6 are school attendance responses, not education levels.
+	tempvar school_level qual_level
+	gen byte `school_level' = mod(educlevel, 100) if inrange(educlevel, 100, 399)
+	gen byte educat7 = .
+	replace educat7 = 1 if inlist(educlevel, 4, 5, 6) | `school_level' == 1
+	replace educat7 = 2 if inrange(`school_level', 11, 16)
+	replace educat7 = 3 if `school_level' == 17
+	replace educat7 = 4 if inrange(`school_level', 21, 28)
+	replace educat7 = 5 if inrange(`school_level', 29, 31)
+	* Q1.11 uses NSCED-97: first digit is level, remaining digits are field of study.
+	* Same post-secondary qualification groups as 2012. School code 99 alone is not a level.
+	gen byte `qual_level' = floor(qualcourse / 1000) if inrange(qualcourse, 1000, 8999)
+	replace educat7 = 6 if inlist(`qual_level', 4, 5)
+	replace educat7 = 7 if inrange(`qual_level', 6, 8)
 	label var educat7 "Level of education 1"
 	la de lbleducat7 1 "No education" 2 "Primary incomplete" 3 "Primary complete" 4 "Secondary incomplete" 5 "Secondary complete" 6 "Higher than secondary but not university" 7 "University incomplete or complete"
 	label values educat7 lbleducat7
@@ -679,17 +702,37 @@ foreach ed_var of local ed_vars {
 *<_lstatus_>
 	gen byte lstatus=.
 	replace lstatus=1 if work==1 | activ==1 | absentwk==1
-	replace lstatus=2 if work==2 & lookwk==1
-	replace lstatus=3 if missing(lstatus)
+	* Require a Yes to availability as well as job search. Do not overwrite employment.
+	replace lstatus = 2 if missing(lstatus) & work == 2 & lookwk == 1 ///
+	    & availwk == 1
+	* Keep the non-labour-force fallback, except for jobseekers without an availability answer.
+	replace lstatus = 3 if missing(lstatus) ///
+	    & !(work == 2 & lookwk == 1 & !inlist(availwk, 1, 2))
 	replace lstatus=. if age<12
+	* Entries without an age lack an eligible labour interview; do not default them to Non-LF.
+	replace lstatus = . if missing(age)
 	label var lstatus "Labor status"
 	la de lbllstatus 1 "Employed" 2 "Unemployed" 3 "Non-LF"
 	label values lstatus lbllstatus
+	* Available future starters and current Employment Service registrants.
+	replace lstatus = 2 if (lstatus == 3 | missing(lstatus)) & age >= minlaborage & !missing(age) ///
+	    & work == 2 & activ == 2 & absentwk == 2 ///
+	    & lookwk == 2 & availwk == 1 & (whynotlookwk == 10 | registered == 1)
+	* The remaining 1 eligible record did not meet either labour-force definition.
+	replace lstatus = 3 if missing(lstatus) & !missing(age, minlaborage) & age >= minlaborage
+	assert inlist(lstatus, 1, 2, 3) if !missing(age, minlaborage) & age >= minlaborage
 *</_lstatus_>
 
 
 *<_potential_lf_>
 	gen byte potential_lf = .
+	* Unavailable jobseekers and available non-searchers outside the labour force.
+	replace potential_lf = 1 if lstatus == 3 & lookwk == 1 & availwk == 2
+	* Non-searchers who did not want to work were routed past availability.
+	replace potential_lf = 1 if lstatus == 3 & lookwk == 2 & liketowork == 1 & availwk == 1
+	replace potential_lf = 0 if lstatus == 3 & lookwk == 2 & liketowork == 2
+	replace potential_lf = 0 if lstatus == 3 & lookwk == 2 & liketowork == 1 & availwk == 2
+	* Leave cases with unresolved search, desire or availability missing.
 	replace potential_lf = . if age < minlaborage & !missing(age)
 	replace potential_lf = . if lstatus != 3
 	label var potential_lf "Potential labour force status"

@@ -19,7 +19,7 @@
 <_Data collection from_>		04/1999 </_Data collection from_>
 <_Data collection to_>			12/1999 </_Data collection to_>
 <_Source of dataset_> 			Statistics Mauritius </_Source of dataset_>
-<_Sample size (HH)_> 			4,726 </_Sample size (HH)_>
+<_Sample size (HH)_> 			4,725 </_Sample size (HH)_>
 <_Sample size (IND)_> 			18,316 </_Sample size (IND)_>
 <_Sampling method_> 			Two-stage sampling design </_Sampling method_>
 <_Geographic coverage_> 		National </_Geographic coverage_>
@@ -37,9 +37,6 @@
 -----------------------------------------------------------------------
 
 <_Version Control_>
-
-* Date: [YYYY-MM-DD] - [Description of changes]
-* Date: [YYYY-MM-DD] - [Description of changes]
 
 </_Version Control_>
 
@@ -262,16 +259,17 @@ use "`path_in_stata'/CMHS1999.dta", clear
 
 *<_subnatid1_>
 	gen subnatid1 = ""
-	replace subnatid1 = "1 - Port Louis"            if c03district == 1
-	replace subnatid1 = "2 - Pamplemousses"         if c03district == 2
-	replace subnatid1 = "3 - Riviere-du-Rempart"    if c03district == 3
-	replace subnatid1 = "4 - Flacq"           	    if c03district == 4
-	replace subnatid1 = "5 - Grand Port"            if c03district == 5
-	replace subnatid1 = "6 - Savanne"               if c03district == 6
-	replace subnatid1 = "7 - Plaine-Wilhems"        if c03district == 7
-	replace subnatid1 = "8 - Moka"                  if c03district == 8
-	replace subnatid1 = "9 - Black River"           if c03district == 9
-	replace subnatid1 = "10 - Rodrigues"            if c03district == 10
+	* Use the original 1999 district IDs so labels match across CMPHS rounds.
+	replace subnatid1 = "1 - Port Louis" if c03district == 1
+	replace subnatid1 = "2 - Pamplemousses" if c03district == 2
+	replace subnatid1 = "3 - Riviere-du-Rempart" if c03district == 3
+	replace subnatid1 = "4 - Flacq" if c03district == 4
+	replace subnatid1 = "5 - Grand Port" if c03district == 5
+	replace subnatid1 = "6 - Savanne" if c03district == 6
+	replace subnatid1 = "7 - Plaine-Wilhems" if c03district == 7
+	replace subnatid1 = "8 - Moka" if c03district == 8
+	replace subnatid1 = "9 - Black River" if c03district == 9
+	replace subnatid1 = "10 - Rodrigues" if c03district == 10
 	label var subnatid1 "Subnational ID at First Administrative Level"
 *</_subnatid1_>
 
@@ -296,8 +294,6 @@ use "`path_in_stata'/CMHS1999.dta", clear
 
 </_subnatidsurvey_note> */
 	gen str subnatidsurvey = ""
-	replace subnatidsurvey = "1 - Urban" if urban == 1
-	replace subnatidsurvey = "0 - Rural" if urban == 0
 	label var subnatidsurvey "Administrative level at which survey is representative"
 *</_subnatidsurvey_>
 
@@ -380,6 +376,19 @@ use "`path_in_stata'/CMHS1999.dta", clear
 	label var relationharm "Relationship to the head of household - Harmonized"
 	la de lblrelationharm  1 "Head of household" 2 "Spouse" 3 "Children" 4 "Parents" 5 "Other relatives" 6 "Other and non-relatives"
 	label values relationharm  lblrelationharm
+	* One household still lacks a head; no roster member has both age and sex.
+	* There were no households with multiple heads.
+	tempvar head_order head_count head_candidate
+	gen long `head_order' = _n
+	bysort hhid: egen int `head_count' = total(relationharm == 1)
+	gen byte `head_candidate' = !missing(hhid, age) & inlist(male, 0, 1) ///
+	    & (`head_count' == 0 | relationharm == 1)
+	gsort hhid -`head_candidate' -male -age pid `head_order'
+	by hhid: replace relationharm = 1 if `head_count' == 0 & `head_candidate' & _n == 1
+	* With multiple reported heads, rank only those heads and recode the others.
+	by hhid: replace relationharm = 5 if `head_count' > 1 & `head_candidate'[1] & _n > 1 & relationharm == 1
+	sort `head_order'
+	drop `head_order' `head_count' `head_candidate'
 *</_relationharm_>
 
 
@@ -562,16 +571,21 @@ label var ed_mod_age "Education module application age"
 
 
 *<_educat7_>
-	gen byte educat7=q304edulevel
+
+	* No exam result is recorded: use the last grade of former pupils as a completion proxy.
+	gen byte educat7 = .
 	replace educat7 = 1 if q304edulevel == 1
-	replace educat7 = 2 if inrange(q304edulevel, 101, 105)
-	replace educat7 = 3 if q304edulevel == 106
-	replace educat7 = 4 if inrange(q304edulevel, 201, 203)
-	replace educat7 = 5 if inrange(q304edulevel, 204, 206)
+	* No schooling requires an explicit never-attended response and no other studies.
+	replace educat7 = 1 if age >= 5 & !missing(age) & missing(q304edulevel) & q303schoolatta == 3 ///
+	    & q307schoolattv == 3 & missing(q308qualcourse)
+	replace educat7 = 2 if inrange(q304edulevel, 101, 105) | (q304edulevel == 106 & q303schoolatta == 1)
+	replace educat7 = 3 if q304edulevel == 106 & q303schoolatta == 2
+	replace educat7 = 4 if inrange(q304edulevel, 201, 204) | (q304edulevel == 205 & q303schoolatta == 1)
+	replace educat7 = 5 if (q304edulevel == 205 & q303schoolatta == 2) | q304edulevel == 206
 	replace educat7 = 7 if inrange(q304edulevel, 301, 399)
-	
+
 	gen qual1d = int(q308qualcourse/100)
-	replace educat7=6 if inlist(qual1d, 4, 5)	
+	replace educat7=6 if inlist(qual1d, 4, 5) & educat7 != 7	
 	label var educat7 "Level of education 1"
 	la de lbleducat7 1 "No education" 2 "Primary incomplete" 3 "Primary complete" 4 "Secondary incomplete" 5 "Secondary complete" 6 "Higher than secondary but not university" 7 "University incomplete or complete"
 	label values educat7 lbleducat7
@@ -701,13 +715,18 @@ foreach ed_var of local ed_vars {
 * Assume temporary absence since that is often the case
 * Also, temporary absent were not asked unemployment questions, so survey logic assumes htey are employed
 	gen byte lstatus=.
-	replace lstatus=1 if q401didwork==1 | q404aabsence==1
-	replace lstatus=2 if q401didwork==2 &  q412alookjob==1 & q420availwk==1
-	replace lstatus=3 if missing(lstatus) & age>= minlaborage
+	* Q4.2 and Q4.3 probe family work and other activities before the absence question.
+	replace lstatus=1 if q401didwork==1 | q402helpfamily==1 | q403checkagain==1 | q404aabsence==1
+	replace lstatus=2 if missing(lstatus) & q401didwork==2 &  q412alookjob==1 & q420availwk==1
+	replace lstatus=3 if missing(lstatus) & age>= minlaborage & !missing(age)
 	replace lstatus=. if age<minlaborage
 	label var lstatus "Labor status"
 	la de lbllstatus 1 "Employed" 2 "Unemployed" 3 "Non-LF"
 	label values lstatus lbllstatus
+	* Available future starters qualify even without general job search.
+	replace lstatus = 2 if (lstatus == 3 | missing(lstatus)) & age >= minlaborage & !missing(age) ///
+	    & q401didwork == 2 & q402helpfamily == 2 & q403checkagain == 2 & q404aabsence == 2 ///
+	    & q412alookjob == 2 & q412bbusiness == 2 & q420availwk == 1 & q419notlookwk == 5
 *</_lstatus_>
 
 *<_potential_lf_>
@@ -790,6 +809,9 @@ foreach ed_var of local ed_vars {
 	gen industrycat_isic = string(q406dactivity, "%02.0f") + "00" if !missing(q406dactivity)
 	* There seems to be a typo; 1 case each for code "04" and "81" which do not exist in ISIC
 	replace industrycat_isic = "" if inlist(q406dactivity, 4, 81)
+	replace industrycat_isic = "" if lstatus != 1
+	* Raw divisions 53 and 54 are not in ISIC Rev. 3 (one record each before the employment correction).
+	replace industrycat_isic = "" if inlist(q406dactivity, 53, 54)
 	label var industrycat_isic "ISIC code of primary job 7 day recall"
 *</_industrycat_isic_>
 
@@ -842,7 +864,9 @@ foreach ed_var of local ed_vars {
 	gen occup_isco = occup_orig + "00" if !missing(occup_orig) & lstatus == 1
 	
 	* THese are codes that are not in ISCO 88. Suspected to be typos because only 1 case each.
-	replace occup_isco = "" if inlist(q406eoccupation, 45, 56, 57, 63, 76, 77, 80, 85, 99)
+	replace occup_isco = "" if inlist(q406eoccupation, 45, 63, 85, 99)
+	* Preserve unrecognized source codes in occup_orig, not in the ISCO field.
+	replace occup_isco = "" if inlist(q406eoccupation, 56, 57, 76, 77)
 	label var occup_isco "ISCO code of primary job 7 day recall"
 *</_occup_isco_>
 
@@ -850,7 +874,9 @@ foreach ed_var of local ed_vars {
 *<_occup_>
 	gen byte occup=q406eoccupation if lstatus==1
 	recode occup (11/13=1) (21/24=2) (31/34=3) (41/45=4) (51/54=5) (60/63=6) (71/75=7) (81/85=8) (91/95=9) (99=.)
-	replace occup = . if inlist(q406eoccupation, 56, 57, 76, 77, 80)
+	* Source 80 corresponds to the valid broad ISCO-88 group 8000.
+	replace occup = 8 if occup == 80
+	replace occup = . if !inrange(occup, 1, 10)
 	label var occup "1 digit occupational classification, primary job 7 day recall"
 	la de lbloccup 1 "Managers" 2 "Professionals" 3 "Technicians" 4 "Clerks" 5 "Service and market sales workers" 6 "Skilled agricultural" 7 "Craft workers" 8 "Machine operators" 9 "Elementary occupations" 10 "Armed forces"  99 "Others"
 	label values occup lbloccup

@@ -37,9 +37,6 @@
 -----------------------------------------------------------------------
 <_Version Control_>
 
-* Date: [YYYY-MM-DD] - [Description of changes]
-* Date: [YYYY-MM-DD] - [Description of changes]
-
 </_Version Control_>
 
 -------------------------------------------------------------------------*/
@@ -295,8 +292,6 @@ use "`path_in_stata'/CMPHS 01.dta", clear
 
 </_subnatidsurvey_note> */
 	gen str subnatidsurvey = ""
-	replace subnatidsurvey = "1 - Urban" if urban == 1
-	replace subnatidsurvey = "0 - Rural" if urban == 0
 	label var subnatidsurvey "Administrative level at which survey is representative"
 *</_subnatidsurvey_>
 
@@ -561,20 +556,21 @@ label var ed_mod_age "Education module application age"
 
 
 *<_educat7_>
-* edulevel variable only until secondary
-* we can use the qualification variable to infer post-secondary
-* this is based on ISCED-76, where first digit informs level of education
-	gen byte educat7=.
-	replace educat7=1 if q108edulevel==1
-	replace educat7=2 if q108edulevel>=11 & q108edulevel<=15
-	replace educat7=3 if q108edulevel==16
-	replace educat7=4 if q108edulevel>=21 & q108edulevel<=23
-	replace educat7=5 if q108edulevel>=24 & q108edulevel<=26
-	
-* In ISCED, first digit = 5 means diploma
-	gen qual1d = int(q110qualcourse/100)
-	replace educat7=6 if inlist(qual1d, 4, 5)
-	drop qual1d
+
+	* No exam result is recorded: use the last grade of former pupils as a completion proxy.
+	gen byte educat7 = .
+	replace educat7 = 1 if q108edulevel == 1
+	* No schooling requires an explicit never-attended response and no other studies.
+	replace educat7 = 1 if age >= 5 & !missing(age) & missing(q108edulevel) & q107schoolatta == 3 ///
+	    & q109schoolattv == 3 & missing(q110qualcourse)
+	replace educat7 = 2 if inrange(q108edulevel, 11, 15) | (q108edulevel == 16 & q107schoolatta == 1)
+	replace educat7 = 3 if q108edulevel == 16 & q107schoolatta == 2
+	replace educat7 = 4 if inrange(q108edulevel, 21, 24) | (q108edulevel == 25 & q107schoolatta == 1)
+	replace educat7 = 5 if (q108edulevel == 25 & q107schoolatta == 2) | q108edulevel == 26
+
+	* Table 3 separates below-degree diplomas (4xx) from university programs (5xx).
+	replace educat7 = 6 if inrange(q110qualcourse, 400, 499)
+	replace educat7 = 7 if inrange(q110qualcourse, 500, 599)
 	label var educat7 "Level of education 1"
 	la de lbleducat7 1 "No education" 2 "Primary incomplete" 3 "Primary complete" 4 "Secondary incomplete" 5 "Secondary complete" 6 "Higher than secondary but not university" 7 "University incomplete or complete"
 	label values educat7 lbleducat7

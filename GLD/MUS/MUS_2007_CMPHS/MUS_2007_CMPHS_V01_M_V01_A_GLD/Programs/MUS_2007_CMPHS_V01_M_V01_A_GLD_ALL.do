@@ -20,7 +20,7 @@
 <_Data collection to_>			12/2007 </_Data collection to_>
 <_Source of dataset_> 			Statistics Mauritius </_Source of dataset_>
 <_Sample size (HH)_> 			11,280 </_Sample size (HH)_>
-<_Sample size (IND)_> 			41,845 </_Sample size (IND)_>
+<_Sample size (IND)_> 			31,359 </_Sample size (IND)_>
 <_Sampling method_> 			Two-stage sampling design </_Sampling method_>
 <_Geographic coverage_> 		National </_Geographic coverage_>
 <_Currency_> 					Rupee </_Currency_>
@@ -34,9 +34,6 @@
 <_INDUS National_>				National Standard Industrial Classification of Economic Activities </_INDUS National_>
 -----------------------------------------------------------------------
 <_Version Control_>
-
-* Date: [YYYY-MM-DD] - [Description of changes]
-* Date: [YYYY-MM-DD] - [Description of changes]
 
 </_Version Control_>
 
@@ -80,7 +77,29 @@ local out_file "`level_2_harm'_ALL.dta"
 
 * All steps necessary to merge datasets (if several) to have all elements needed to produce
 * harmonized output in a single file
-use "`path_in_stata'/cmphs07ano.dta", clear
+* Keep the previous input until the workbook's shortened industry codes are mapped.
+use "`path_in_stata'/cmphs07.dta", clear
+* Recover ambiguous industry divisions only for unique matching raw IDs.
+tempfile industry_archive
+tempvar archive_activity id_duplicates master_duplicates
+capture confirm file "`path_in_stata'/Archive/cmphs07ano.dta"
+if !_rc {
+    preserve
+    use "`path_in_stata'/Archive/cmphs07ano.dta", clear
+    keep serialno memserialno district month rectype activity
+    drop if missing(serialno, memserialno, district, month, rectype)
+    duplicates tag serialno memserialno district month rectype, gen(`id_duplicates')
+    drop if `id_duplicates' > 0
+    drop `id_duplicates'
+    rename activity `archive_activity'
+    save "`industry_archive'"
+    restore
+    duplicates tag serialno memserialno district month rectype, gen(`master_duplicates')
+    merge m:1 serialno memserialno district month rectype using "`industry_archive'", keep(master match) nogen
+    replace `archive_activity' = . if `master_duplicates' > 0
+    drop `master_duplicates'
+}
+else gen double `archive_activity' = .
 
 
 
@@ -180,23 +199,24 @@ use "`path_in_stata'/cmphs07ano.dta", clear
 	gen  pid_str = string(memserialno, "%02.0f")
 	gen pid = hhid + pid_str
 	
-	* drop complete duplicates
+	* Before cleanup, four person IDs repeat: two exact pairs and two conflicts.
+	capture noisily isid pid
+	duplicates report
 	duplicates drop
-	
-	duplicates tag pid, gen(x1)
-	duplicates tag pid reltohead - hrsmain, gen(x2)
-	
-	tab x1 x2, mi
-	* There are duplicates in PID, share the same responses in the labor module. We can drop them!
 
-	duplicates drop pid reltohead - hrsmain, force
+	tempvar exact_copies
+	quietly duplicates tag, gen(`exact_copies')
+	assert `exact_copies' == 0
+	drop `exact_copies'
+	* Two nonidentical pairs remain. Fail here rather than drop either version.
+	duplicates report pid
 	isid pid
 	label var pid "Individual ID"
 *</_pid_>
 
 
 *<_weight_>
-	gen double weight=1
+	gen double weight = newweight if newweight > 0 & !missing(newweight)
 	label var weight "Survey sampling weight"
 *</_weight_>
 
@@ -570,15 +590,19 @@ label var ed_mod_age "Education module application age"
 *<_educat7_>
 	gen byte educat7=.
 	replace educat7=1 if educlevel==1
-	replace educat7=2 if educlevel>=11 & educlevel<=16
-	replace educat7=3 if inlist(educlevel, 16, 17)
-	replace educat7=4 if educlevel>=21 & educlevel<=26
-	replace educat7=5 if educlevel>=27 & educlevel<=31
+	* No schooling requires an explicit never-attended response and no other studies.
+	replace educat7 = 1 if age >= 5 & !missing(age) & missing(educlevel) & inlist(schoolatt, 3, 4) ///
+	    & whenstudied == 4 & missing(qualcourse)
+	* Count a primary or secondary pass, not attendance in the examination grade.
+	replace educat7=2 if inrange(educlevel, 11, 16)
+	replace educat7=3 if educlevel == 17
+	replace educat7=4 if inrange(educlevel, 21, 28)
+	replace educat7=5 if inrange(educlevel, 29, 31)
 
-	* Use ISCED from field of study vble
+	* Q1.10 coding guide: 5 is undergraduate and 6 is postgraduate.
 	gen qual1d = int(qualcourse/100)
-	replace educat7=6 if inlist(qual1d, 4, 5)
-	replace educat7=7 if inlist(qual1d, 6, 7, 8)
+	replace educat7=6 if qual1d == 4
+	replace educat7=7 if inlist(qual1d, 5, 6)
 	drop qual1d
 	
 	label var educat7 "Level of education 1"
@@ -709,17 +733,34 @@ foreach ed_var of local ed_vars {
 *<_lstatus_>
 	gen byte lstatus=.
 	replace lstatus=1 if work==1 | activities==1 | awayfromwk==1
-	replace lstatus=2 if work==2 & lookingwork==1
-	replace lstatus=3 if lstatus!=1 & availwork==2
+	* Require a Yes to availability as well as job search. Do not overwrite employment.
+	* A jobseeker without an availability answer remains unclassified.
+	replace lstatus = 2 if missing(lstatus) & work == 2 & lookingwork == 1 ///
+	    & availwork == 1
+	replace lstatus = 3 if missing(lstatus) & availwork == 2
+	* Available non-seekers with a documented reason are outside the labour force.
+	* Exclude source code 8 (new job/business starting soon) from this fallback.
+	replace lstatus = 3 if missing(lstatus) & work == 2 & activities == 2 ///
+	    & awayfromwk == 2 & lookingwork == 2 & availwork == 1 ///
+	    & inrange(whynotlook, 1, 13) & whynotlook != 8
 	replace lstatus=. if age<12
 	label var lstatus "Labor status"
 	la de lbllstatus 1 "Employed" 2 "Unemployed" 3 "Non-LF"
 	label values lstatus lbllstatus
+	* Available future starters and current Employment Service registrants.
+	replace lstatus = 2 if (lstatus == 3 | missing(lstatus)) & age >= minlaborage & !missing(age) ///
+	    & work == 2 & activities == 2 & awayfromwk == 2 ///
+	    & lookingwork == 2 & availwork == 1 & (whynotlook == 8 | regempser == 1)
 *</_lstatus_>
 
 
 *<_potential_lf_>
 	gen byte potential_lf = .
+	* Unavailable jobseekers and available non-searchers outside the labour force.
+	replace potential_lf = 1 if lstatus == 3 & lookingwork == 1 & availwork == 2
+	replace potential_lf = 1 if lstatus == 3 & lookingwork == 2 & availwork == 1
+	replace potential_lf = 0 if lstatus == 3 & lookingwork == 2 & availwork == 2
+	* A missing response does not imply no search or no availability.
 	replace potential_lf = . if age < minlaborage & !missing(age)
 	replace potential_lf = . if lstatus != 3
 	label var potential_lf "Potential labour force status"
@@ -789,7 +830,7 @@ foreach ed_var of local ed_vars {
 
 
 *<_industry_orig_>
-	gen industry_orig=string(activity, "%05.0f") if !missing(activity)
+	gen industry_orig=string(activity, "%02.0f") if !missing(activity)
 	replace industry_orig= "" if lstatus!=1
 	label var industry_orig "Original survey industry code, main job 7 day recall"
 *</_industry_orig_>
@@ -797,10 +838,16 @@ foreach ed_var of local ed_vars {
 
 
 *<_industrycat_isic_>
-	gen industry_2d = substr(industry_orig, 1, 2)
-    gen industrycat_isic = industry_2d + "00" if !missing(industry_orig)
-	* 5 total cases with code not mapped to ISIC
-    replace industrycat_isic = "" if inlist(activity, 4, 83, 89)
+	* Codes 11-13 map uniquely to division 01 in the matched records.
+	* Codes 14, 15, 20 and 50 require the original digit string.
+	tempvar industry_division
+	gen str2 `industry_division' = industry_orig
+	replace `industry_division' = "01" if inlist(activity, 11, 12, 13) & lstatus == 1
+	replace `industry_division' = "" if inlist(activity, 14, 15, 20, 50)
+	replace `industry_division' = substr(string(`archive_activity', "%05.0f"), 1, 2) ///
+	    if inlist(activity, 14, 15, 20, 50) & !missing(`archive_activity') & lstatus == 1 ///
+	    & activity == real(substr(strtrim(string(`archive_activity', "%12.0f")), 1, 2))
+	gen industrycat_isic = `industry_division' + "00" if !missing(`industry_division') & lstatus == 1
     label var industrycat_isic "ISIC code of primary job 7 day recall"
 *</_industrycat_isic_>
 
@@ -844,7 +891,7 @@ foreach ed_var of local ed_vars {
 
 
 *<_occup_orig_>
-    gen occup_orig = string(occupation) if !missing(occupation)
+    gen occup_orig = strtrim(occupation) if !missing(occupation)
     replace occup_orig = "" if lstatus != 1
     label var occup_orig "Original occupation record primary job 7 day recall"
 *</_occup_orig_>
@@ -1011,7 +1058,8 @@ foreach ed_var of local ed_vars {
 
 *<_industrycat10_2_>
     destring isic_2d_2, gen(industrycat10_2)
-    recode industrycat10_2 (1/3=1) ( 11/14=2) (15/37=3) (40/41=4) (45=5) (50/55=6) (60/64=7) (65/74=8) (75=9) (76/95=10) (99=.)
+	recode industrycat10_2 (1/3 5=1) (10/14=2) (15/37=3) (40/41=4) (45=5) ///
+	    (50/55=6) (60/64=7) (65/74=8) (75=9) (80/99=10) (else=.)
     replace industrycat10_2 = . if lstatus != 1
 	label var industrycat10_2 "1 digit industry classification, secondary job 7 day recall"
 	label values industrycat10_2 lblindustrycat10
