@@ -14,6 +14,8 @@ The [May-July 2020 phone rounds](https://statsmauritius.govmu.org/Documents/Stat
 
 The standard GLD rule is the same in every round: not employed, looking for work, and available to start. The [2003 questionnaire](https://statsmauritius.govmu.org/Documents/Census_and_Surveys/cmphs/quest/CMPHS_Quest_Yr03.pdf#page=6), for example, asks separately about job search (Q3.4) and availability (Q3.11).
 
+For people who had not looked for work in the previous four weeks, the first follow-up asked whether they would have liked to work during the reference week in 2015-2016 (Q2.34) and 2019 (Q2.32). In 2017-2018, it asked instead whether they were available to work during that week (Q2.32). All five rounds retained a separate question about whether the person could have started work during the reference week if work had been available (Q2.36 in 2015-2016; Q2.34 in 2017-2019).
+
 The table lists only the extra routes for people who did not report looking for work. They still need to be not employed and available to start. People who report a job or business starting soon are referred to below as *future starters*.
 
 | Rounds | Additional routes without job search |
