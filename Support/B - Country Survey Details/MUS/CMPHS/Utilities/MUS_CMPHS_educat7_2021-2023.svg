@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="650" height="260" viewBox="0 0 650 260" role="img" aria-labelledby="title desc">
+  <title id="title">Education in the Mauritius CMPHS, 2021-2023</title>
+  <desc id="desc">Weighted percentages of people aged 16 and over. Secondary incomplete: 23.9, 30.7, 24.1. Above secondary but below university: 15.5, 9.0, 13.0.</desc>
+  <rect width="650" height="260" fill="white"/>
+  <g font-family="sans-serif" font-size="14" fill="#263747">
+    <text x="20" y="21" font-weight="bold">Weighted share of people aged 16 or older</text>
+    <path d="M65 184H575" stroke="#d6dcdf"/><text x="55" y="189" text-anchor="end">0%</text>
+    <path d="M65 138.5H575" stroke="#d6dcdf"/><text x="55" y="143.5" text-anchor="end">10%</text>
+    <path d="M65 93H575" stroke="#d6dcdf"/><text x="55" y="98" text-anchor="end">20%</text>
+    <path d="M65 47.5H575" stroke="#d6dcdf"/><text x="55" y="52.5" text-anchor="end">30%</text>
+    <polyline points="85,75.3 320,44.38 555,74.28" fill="none" stroke="#146457" stroke-width="2.5"/>
+    <circle cx="85" cy="75.3" r="4.5" fill="#146457"/><text x="85" y="65.3" text-anchor="middle" fill="#146457" font-weight="bold">23.9%</text>
+    <circle cx="320" cy="44.38" r="4.5" fill="#146457"/><text x="320" y="34.38" text-anchor="middle" fill="#146457" font-weight="bold">30.7%</text>
+    <circle cx="555" cy="74.28" r="4.5" fill="#146457"/><text x="555" y="64.28" text-anchor="middle" fill="#146457" font-weight="bold">24.1%</text>
+    <polyline points="85,113.67 320,142.92 555,124.95" fill="none" stroke="#934117" stroke-width="2.5" stroke-dasharray="7 4"/>
+    <rect x="81" y="109.67" width="8" height="8" fill="#934117"/><text x="85" y="134.67000000000002" text-anchor="middle" fill="#934117" font-weight="bold">15.5%</text>
+    <rect x="316" y="138.92" width="8" height="8" fill="#934117"/><text x="320" y="163.92" text-anchor="middle" fill="#934117" font-weight="bold">9.0%</text>
+    <rect x="551" y="120.95" width="8" height="8" fill="#934117"/><text x="555" y="145.95" text-anchor="middle" fill="#934117" font-weight="bold">13.0%</text>
+    <text x="85" y="207" text-anchor="middle">2021</text>
+    <text x="320" y="207" text-anchor="middle">2022</text>
+    <text x="555" y="207" text-anchor="middle">2023</text>
+    <circle cx="38" cy="237" r="5" fill="#146457"/><text x="50" y="242">Secondary incomplete (4)</text>
+    <rect x="263" y="232" width="10" height="10" fill="#934117"/><text x="281" y="242">Above secondary but below university (6)</text>
+  </g>
+</svg>
