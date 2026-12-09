@@ -378,7 +378,7 @@ use "`path_in_stata'/CMPHS 01.dta", clear
 
 
 *<_relationcs_>
-	gen relationcs = .
+	clonevar relationcs = q103reltohead
 	label var relationcs "Relationship to the head of household - Country original"
 *</_relationcs_>
 
@@ -597,7 +597,7 @@ label var ed_mod_age "Education module application age"
 
 *<_educat_orig_>
 	gen educat_orig = q108edulevel
-	replace educat_orig = q110qualcourse
+	replace educat_orig = q110qualcourse if !missing(q110qualcourse)
 	label var educat_orig "Original survey education code"
 *</_educat_orig_>
 
@@ -847,7 +847,7 @@ foreach ed_var of local ed_vars {
 
 
 *<_occup_>
-	gen byte occup=q222occupation if lstatus==1
+	gen byte occup = real(substr(occup_isco, 1, 2)) if lstatus == 1
 	recode occup (11/13=1) (21/24=2) (31/34=3) (41/45=4) (51/54=5) (60/63=6) (71/75=7) (81/85=8) (91/95=9) (99=.)
 	label var occup "1 digit occupational classification, primary job 7 day recall"
 	la de lbloccup 1 "Managers" 2 "Professionals" 3 "Technicians" 4 "Clerks" 5 "Service and market sales workers" 6 "Skilled agricultural" 7 "Craft workers" 8 "Machine operators" 9 "Elementary occupations" 10 "Armed forces"  99 "Others"
