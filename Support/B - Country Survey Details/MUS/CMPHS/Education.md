@@ -26,7 +26,11 @@ In most CMPHS rounds, the question on education level covers schooling through G
 
 ### Changes in course classification
 
-In 2011, the CMPHS revised its course classification. Codes beginning with `5` identified university study from 2001 to 2010 and diplomas below degree level from 2011 onwards. Among people aged 16 and over, the weighted share with post-secondary education below university level rose from 4.2% in 2010 to 8.7% in 2011. The survey files do not show how much of this increase was due to the change in classification.
+From 2001 to 2005, GLD classifies `4xx` courses as diplomas and `5xx` courses as university study. From 2006 to 2010, the survey distinguished between `5xx` and `6xx` courses. The 2008 coding guide describes these as undergraduate and postgraduate study, respectively.
+
+For 2006 to 2010, GLD groups `5xx` with `4xx` below university level (`educat7 = 6`) and assigns only `6xx` to university study (`educat7 = 7`). This differs from the guide but makes the estimates comparable with [ILOSTAT](https://rplumber.ilo.org/data/indicator/?id=EMP_TEMP_SEX_AGE_EDU_NB_A&ref_area=MUS&timefrom=2006&timeto=2010&type=code&format=.csv). In each of these five years, the weighted number of employed people aged 15 to 64 with a `5xx` code matches the ILOSTAT count for short-cycle tertiary education (ISCED 5) to within one person.
+
+In 2011, the CMPHS revised its course classification. Four-digit codes beginning with `5` identify diplomas. Those beginning with `6`, `7` or `8` identify degree programmes. The share of employed people aged 15 to 64 classified as having some university education rose from 1.5% in 2010 to 8.5% in 2011. The change in coding limits comparisons across these years.
 
 ### Unexplained changes
 

@@ -593,10 +593,10 @@ label var ed_mod_age "Education module application age"
 	replace educat7 = 4 if missing(educat7) & inrange(educlevel, 21, 26)
 	replace educat7 = 5 if missing(educat7) & inrange(educlevel, 27, 31)
 
-	* Apply the 2008 undergraduate/postgraduate coding to the same three-digit series (inferred).
+	* For comparison with ILOSTAT, treat 5xx as short-cycle tertiary (ISCED 5).
 	gen qual1d = int(qualcourse/100)
-	replace educat7=6 if qual1d == 4
-	replace educat7=7 if inlist(qual1d, 5, 6)
+	replace educat7=6 if inlist(qual1d, 4, 5)
+	replace educat7=7 if qual1d == 6
 	drop qual1d
 	
 	label var educat7 "Level of education 1"
