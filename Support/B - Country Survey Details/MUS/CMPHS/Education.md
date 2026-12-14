@@ -1,10 +1,12 @@
 # Education in the Mauritius CMPHS
 
-Mauritius has six years of primary education (Grades 1 to 6) and up to seven years of secondary education (Grades 7 to 13).
+Mauritius has six years of primary education (Grades 1 to 6) and up to seven years of secondary education (Grades 7 to 13). The CMPHS also refers to secondary grades as *forms*. Grades 7 to 9 (Forms I to III) make up lower secondary education. In the academic stream, pupils spend Grades 10 and 11 (Forms IV and V) preparing for the Cambridge School Certificate (SC). They sit the O Level examinations at the end of Grade 11.
+
+After Grade 11, pupils may leave school, enter technical or vocational training, or continue in secondary school for two more years. These two years together are called Form VI. Grade 12 is Lower VI and Grade 13 is Upper VI. At the end of Grade 13, pupils sit the Cambridge Higher School Certificate (HSC) examinations, which include A Level subjects.
 
 ## Mapping to GLD education levels
 
-In most CMPHS rounds, the question on education level covers schooling only up to Form VI (Grade 13). The highest GLD category this question alone can identify is secondary complete (`educat7 = 5`). To identify post-secondary attainment, GLD uses a separate question on qualifications and courses.
+In most CMPHS rounds, the question on education level covers schooling through Grade 13 (Upper VI). The highest GLD category this question alone can identify is secondary complete (`educat7 = 5`). To identify post-secondary attainment, GLD uses a separate question on qualifications and courses.
 
 | GLD category (`educat7`) | Highest level reported in the CMPHS |
 |---|---|
