@@ -542,7 +542,7 @@ use "`path_in_stata'/CMHS2003.dta", clear
 
 *<_educat7_>
 
-	* No exam result is recorded: use the last grade of former pupils as a completion proxy.
+	* For primary completion, use the last grade of former pupils.
 	gen byte educat7 = .
 	replace educat7 = 1 if q24educlevel == 1
 	* No schooling requires an explicit never-attended response and no other studies.
@@ -550,8 +550,9 @@ use "`path_in_stata'/CMHS2003.dta", clear
 	    & q25whenstudied == 3 & missing(q26qualcourse)
 	replace educat7 = 2 if inrange(q24educlevel, 11, 15) | (q24educlevel == 16 & q23schoolatt == 1)
 	replace educat7 = 3 if q24educlevel == 16 & q23schoolatt == 2
-	replace educat7 = 4 if inrange(q24educlevel, 21, 24) | (q24educlevel == 25 & q23schoolatt == 1)
-	replace educat7 = 5 if (q24educlevel == 25 & q23schoolatt == 2) | q24educlevel == 26
+	* GLD counts attendance from Form IV (Grade 10) as secondary complete.
+	replace educat7 = 4 if inrange(q24educlevel, 21, 23)
+	replace educat7 = 5 if inrange(q24educlevel, 24, 26)
 
 	* The 4xx diploma / 5xx degree split is inferred from the verified 2001-02 codes.
 	replace educat7 = 6 if inrange(q26qualcourse, 400, 499)

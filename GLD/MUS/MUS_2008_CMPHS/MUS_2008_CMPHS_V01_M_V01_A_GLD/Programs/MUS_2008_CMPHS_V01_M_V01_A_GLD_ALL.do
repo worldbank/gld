@@ -583,10 +583,9 @@ label var ed_mod_age "Education module application age"
 	    ((educlevel == 16 & inlist(schoolatt, 2, 3)) | ///
 	     (educlevel == 17 & schoolatt != 1))
 	replace educat7 = 2 if missing(educat7) & inrange(educlevel, 11, 17)
-	* As in 1999-2003, former pupils who completed Form V need not have passed the exam.
-	replace educat7 = 5 if missing(educat7) & ///
-	    (inrange(educlevel, 29, 31) | (educlevel == 28 & inlist(schoolatt, 2, 3)))
-	replace educat7 = 4 if missing(educat7) & inrange(educlevel, 21, 28)
+	* GLD counts attendance from Form IV (Grade 10) as secondary complete.
+	replace educat7 = 4 if missing(educat7) & inrange(educlevel, 21, 26)
+	replace educat7 = 5 if missing(educat7) & inrange(educlevel, 27, 31)
 	* Q1.10 coding guide: 5 is undergraduate and 6 is postgraduate.
 	gen qual1d = int(qualcourse/100)
 	replace educat7=6 if qual1d == 4

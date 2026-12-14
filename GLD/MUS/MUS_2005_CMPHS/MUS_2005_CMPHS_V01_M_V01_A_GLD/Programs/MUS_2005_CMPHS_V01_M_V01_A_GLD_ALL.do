@@ -578,10 +578,9 @@ label var ed_mod_age "Education module application age"
 	    ((educlevel == 16 & schoolatt == 2) | ///
 	     (educlevel == 17 & schoolatt != 1))
 	replace educat7 = 2 if missing(educat7) & inrange(educlevel, 11, 17)
-	* As in 1999-2003, former pupils who completed Form V need not have passed the exam.
-	replace educat7 = 5 if missing(educat7) & ///
-	    (inrange(educlevel, 26, 28) | (educlevel == 25 & schoolatt == 2))
-	replace educat7 = 4 if missing(educat7) & inrange(educlevel, 21, 25)
+	* GLD counts attendance from Form IV (Grade 10) as secondary complete.
+	replace educat7 = 4 if missing(educat7) & inrange(educlevel, 21, 23)
+	replace educat7 = 5 if missing(educat7) & inrange(educlevel, 24, 28)
 	
 	* The 4xx diploma / 5xx degree split is inferred from the verified 2001-02 codes.
 	replace educat7 = 6 if inrange(qualcourse, 400, 499)

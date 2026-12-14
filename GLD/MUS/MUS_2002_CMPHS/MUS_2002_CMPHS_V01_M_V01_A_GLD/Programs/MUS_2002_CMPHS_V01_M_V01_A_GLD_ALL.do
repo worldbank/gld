@@ -557,7 +557,7 @@ label var ed_mod_age "Education module application age"
 
 *<_educat7_>
 
-	* No exam result is recorded: use the last grade of former pupils as a completion proxy.
+	* For primary completion, use the last grade of former pupils.
 	gen byte educat7 = .
 	replace educat7 = 1 if q204educlevel == 1
 	* No schooling requires an explicit never-attended response and no other studies.
@@ -565,8 +565,9 @@ label var ed_mod_age "Education module application age"
 	    & q205schattoe == 3 & missing(q206qualcourse)
 	replace educat7 = 2 if inrange(q204educlevel, 11, 15) | (q204educlevel == 16 & q203schattps == 1)
 	replace educat7 = 3 if q204educlevel == 16 & q203schattps == 2
-	replace educat7 = 4 if inrange(q204educlevel, 21, 24) | (q204educlevel == 25 & q203schattps == 1)
-	replace educat7 = 5 if (q204educlevel == 25 & q203schattps == 2) | q204educlevel == 26
+	* GLD counts attendance from Form IV (Grade 10) as secondary complete.
+	replace educat7 = 4 if inrange(q204educlevel, 21, 23)
+	replace educat7 = 5 if inrange(q204educlevel, 24, 26)
 
 	* Tables 4-5 distinguish diploma (4xx) and degree (5xx) programs, past or current.
 	replace educat7 = 6 if inrange(q206qualcourse, 400, 499)

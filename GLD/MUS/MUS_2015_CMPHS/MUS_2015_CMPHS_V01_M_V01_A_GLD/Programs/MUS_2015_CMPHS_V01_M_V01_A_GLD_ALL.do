@@ -662,10 +662,10 @@ Education module is only asked to those XX and older.
 	    ((educlevel == 16 & inlist(schatt, 2, 3)) | ///
 	     (educlevel == 17 & schatt != 1))
 	replace educat7 = 2 if missing(educat7) & inrange(educlevel, 11, 17)
-	* Routes 6-7: As in 1999-2003, former pupils who completed Form V need not have passed the exam.
-	replace educat7 = 5 if missing(educat7) & ///
-	    (inrange(educlevel, 29, 31) | (educlevel == 28 & inlist(schatt, 2, 3)))
-	replace educat7 = 4 if missing(educat7) & (inrange(educlevel, 21, 28) | educlevel == 32)
+	* Routes 6-7: GLD counts attendance from Form IV (Grade 10) as secondary complete.
+	* Code 32 identifies the separate pre-vocational track.
+	replace educat7 = 4 if missing(educat7) & (inrange(educlevel, 21, 26) | educlevel == 32)
+	replace educat7 = 5 if missing(educat7) & inrange(educlevel, 27, 31)
 	label var educat7 "Level of education 1"
 	la de lbleducat7 1 "No education" 2 "Primary incomplete" 3 "Primary complete" 4 "Secondary incomplete" 5 "Secondary complete" 6 "Higher than secondary but not university" 7 "University incomplete or complete"
 	label values educat7 lbleducat7
