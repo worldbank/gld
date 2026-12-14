@@ -26,11 +26,13 @@ In most CMPHS rounds, the question on education level covers schooling through G
 
 ### Changes in course classification
 
-From 2001 to 2005, GLD classifies `4xx` courses as diplomas and `5xx` courses as university study. From 2006 to 2010, the survey distinguished between `5xx` and `6xx` courses. The 2008 coding guide describes these as undergraduate and postgraduate study, respectively.
+In 2011, the CMPHS switched from three-digit to four-digit course codes. A leading `5` now identifies a diploma rather than undergraduate study.
 
-For 2006 to 2010, GLD groups `5xx` with `4xx` below university level (`educat7 = 6`) and assigns only `6xx` to university study (`educat7 = 7`). This differs from the guide but makes the estimates comparable with [ILOSTAT](https://rplumber.ilo.org/data/indicator/?id=EMP_TEMP_SEX_AGE_EDU_NB_A&ref_area=MUS&timefrom=2006&timeto=2010&type=code&format=.csv). In each of these five years, the weighted number of employed people aged 15 to 64 with a `5xx` code matches the ILOSTAT count for short-cycle tertiary education (ISCED 5) to within one person.
+From 2001 to 2010, GLD classifies `4xx` courses below university level (`educat7 = 6`) and `5xx` courses as university study (`educat7 = 7`). The 2006 to 2008 coding guides (question 1.10) distinguish undergraduate (`5xx`) from postgraduate (`6xx`) study. Both count as university study. GLD applies the same rule in 2009 and 2010 because the guides for those years do not specify the split.
 
-In 2011, the CMPHS revised its course classification. Four-digit codes beginning with `5` identify diplomas. Those beginning with `6`, `7` or `8` identify degree programmes. The share of employed people aged 15 to 64 classified as having some university education rose from 1.5% in 2010 to 8.5% in 2011. The change in coding limits comparisons across these years.
+From 2011, GLD groups certificates and diplomas (codes beginning with `4` or `5`) below university level and degree programmes (`6`, `7` or `8`) at university level. Among employed people aged 15 to 64, the share below university level but above secondary school rose from 5.63% in 2010 to 11.64% in 2011. The share with some university education changed little, from 8.23% to 8.52%.
+
+**Comparison with [ILOSTAT](https://rplumber.ilo.org/data/indicator/?id=EMP_TEMP_SEX_AGE_EDU_NB_A&ref_area=MUS&timefrom=2006&timeto=2012&type=code&format=.csv).** For employed people aged 15 to 64, the weighted count for `5xx` matches the ILOSTAT count for short-cycle tertiary education (ISCED 5) to within one person each year from 2006 to 2010. This explains why the GLD university share in 2010 was 8.23%, compared with 1.49% for ISCED levels 6 to 8 in ILOSTAT. ILOSTAT has no comparable estimate for 2011.
 
 ### Unexplained changes
 

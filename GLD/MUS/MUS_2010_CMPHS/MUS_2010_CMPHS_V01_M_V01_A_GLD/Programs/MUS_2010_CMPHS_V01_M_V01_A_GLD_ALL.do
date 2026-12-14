@@ -591,11 +591,11 @@ label var ed_mod_age "Education module application age"
 	* GLD counts attendance from Form IV (Grade 10) as secondary complete.
 	replace educat7 = 4 if missing(educat7) & inrange(educationlevel, 21, 26)
 	replace educat7 = 5 if missing(educat7) & inrange(educationlevel, 27, 31)
-	* For comparison with ILOSTAT, treat 5xx as short-cycle tertiary (ISCED 5).
+	* Apply the 2008 undergraduate/postgraduate coding to the same three-digit series (inferred).
 	tempvar qual_level
 	gen byte `qual_level' = floor(qualification/100) if inrange(qualification, 100, 899)
-	replace educat7 = 6 if inlist(`qual_level', 4, 5)
-	replace educat7 = 7 if `qual_level' == 6
+	replace educat7 = 6 if `qual_level' == 4
+	replace educat7 = 7 if inlist(`qual_level', 5, 6)
 	label var educat7 "Level of education 1"
 	la de lbleducat7 1 "No education" 2 "Primary incomplete" 3 "Primary complete" 4 "Secondary incomplete" 5 "Secondary complete" 6 "Higher than secondary but not university" 7 "University incomplete or complete"
 	label values educat7 lbleducat7
