@@ -4,7 +4,7 @@ Mauritius has six years of primary education (Grades 1 to 6) and up to seven yea
 
 After Grade 11, pupils may leave school, enter technical or vocational training, or continue in secondary school for two more years. These two years together are called Form VI. Grade 12 is Lower VI and Grade 13 is Upper VI. At the end of Grade 13, pupils sit the Cambridge Higher School Certificate (HSC) examinations, which include A Level subjects.
 
-## Mapping to GLD education levels
+## Nuances in mapping to GLD education levels
 
 In most CMPHS rounds, the question on education level covers schooling through Grade 13 (Upper VI). The highest GLD category this question alone can identify is secondary complete (`educat7 = 5`). To identify post-secondary attainment, GLD uses a separate question on qualifications and courses.
 
@@ -20,14 +20,40 @@ In most CMPHS rounds, the question on education level covers schooling through G
 
 **Primary education.** Before 2004, the CMPHS did not record exam results. For consistency across rounds, GLD counts former pupils who finished Grade 6 as primary complete whether or not they passed the exam.
 
-**Secondary education.** GLD counts attendance in either Form IV stream as secondary complete, even if the pupil has not finished the year or passed the School Certificate exam. Since 2013, the CMPHS has used code `27` for regular Form IV. For extended Form IV, it used `32` in 2013-2021 and `28` in 2022-2023. The [questionnaire](Utilities/MUS_2023_CMPHS_Q-Household.pdf#page=5) labels code `28` as Grade 9+/10, which is Form IV rather than regular Grade 9 (Form III).
+**Secondary education.** GLD counts attendance in either Form IV stream as secondary complete, even if the pupil has not finished the year or passed the School Certificate exam.
 
 **Post-secondary education.** In 1999, the education level question also identified university study. In 2020, the first-quarter questionnaire asked about qualifications separately, while the telephone interviews recorded certificates, diplomas and degrees in the education level question.
 
-## Comparability across years
+### Changes in course classification
 
-**2011.** The survey changed its course classification. Codes beginning with `5` indicated university study in 2001-2010 but a diploma below degree level from 2011. Among people aged 16 and over, the weighted share in category 6 rose from 4.2% in 2010 to 8.7% in 2011. The files do not show how much of this increase reflects the change in classification.
+In 2011, the CMPHS revised its course classification. Codes beginning with `5` identified university study from 2001 to 2010 and diplomas below degree level from 2011 onwards. Among people aged 16 and over, the weighted share with post-secondary education below university level rose from 4.2% in 2010 to 8.7% in 2011. The survey files do not show how much of this increase was due to the change in classification.
 
-**2022.** The share of people aged 16 and over with incomplete secondary education rose from 10.6% in 2021 to 13.6% in 2022, then fell to 10.2% in 2023. Most of the increase came from respondents who reported regular Grade 9 as their highest level. The share reporting certificate courses fell in 2022 and partly recovered in 2023. All 3,779 respondents aged 16 and over who reported additional studies in [2022](Utilities/MUS_2022_CMPHS_Q-Household.pdf#page=4) had a course code. The survey files do not explain the change in responses.
+### Unexplained changes
 
-![Weighted shares of people aged 16 and over in 2021, 2022 and 2023. Incomplete secondary education: 10.6%, 13.6% and 10.2%. Above secondary but below university: 15.5%, 9.0% and 13.0%.](Utilities/MUS_CMPHS_educat7_2021-2023.svg)
+In 2022, the share of people aged 15 and over with incomplete secondary education rose from 10.8% in 2021 to 14.4%. It fell to 11.1% in 2023. Over the same period, the share with post-secondary education below university level fell from 15.2% to 8.9%, then rose to 12.8%.
+
+![Weighted shares of people aged 15 and over in 2021, 2022 and 2023. Incomplete secondary education: 10.8%, 14.4% and 11.1%. Post-secondary education below university level: 15.2%, 8.9% and 12.8%.](Utilities/MUS_CMPHS_educat7_2021-2023.svg)
+
+**Incomplete secondary education.** Most of the increase came from people who reported regular Grade 9 as their highest grade and no higher qualification. Their share of the population aged 15 and over rose from 5.3% to 8.7%, then fell to 5.7%.
+
+| Highest grade and stream | 2021 | 2022 | 2023 |
+|---|---:|---:|---:|
+| Grade 7, regular | 1.2% | 1.1% | 1.0% |
+| Grade 7, extended | 0.1% | 0.1% | 0.1% |
+| Grade 8, regular | 2.6% | 3.1% | 2.0% |
+| Grade 8, extended | 0.4% | 0.4% | 0.4% |
+| Grade 9, regular | 5.3% | 8.7% | 5.7% |
+| Grade 9, extended | 1.2% | 1.0% | 1.8% |
+| **Secondary incomplete (4)** | **10.8%** | **14.4%** | **11.1%** |
+
+**Post-secondary education below university level.** The decline was concentrated in certificate courses. The share reporting a certificate course fell from 9.6% in 2021 to 4.1% in 2022, compared with a fall from 5.6% to 4.8% for diplomas.
+
+| Course level | 2021 | 2022 | 2023 |
+|---|---:|---:|---:|
+| Certificate (codes beginning with `4`) | 9.6% | 4.1% | 7.1% |
+| Diploma (codes beginning with `5`) | 5.6% | 4.8% | 5.7% |
+| **Higher than secondary but not university (6)** | **15.2%** | **8.9%** | **12.8%** |
+
+*Both tables show weighted percentages of all people aged 15 and over, including those with missing education information. Totals may differ from the sum of the rows due to rounding.*
+
+The same GLD rules apply in all three years. In [2022](Utilities/MUS_2022_CMPHS_Q-Household.pdf#page=4), everyone aged 15 and over who reported additional studies had a course code. The survey data do not explain why the share reporting certificate courses fell or why the share reporting regular Grade 9 rose that year.
