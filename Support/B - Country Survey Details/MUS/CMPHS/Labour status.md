@@ -4,30 +4,33 @@ This note describes how GLD constructs `lstatus` in the harmonized CMPHS. It doe
 
 ## Employment
 
-GLD counts work in the reference week. Most rounds also use a follow-up question to capture activities missed by the initial work question, such as work for sale or helping in a family business. The 2001 and 2002 do-files use reported work and temporary absence, without a separate activity measure.
+GLD counts people as employed if they worked during the past seven days or were temporarily absent from a job or business. In most rounds, GLD makes no distinction by reason for absence. For example, the [2023 questionnaire](Utilities/MUS_2023_CMPHS_Q-Household.pdf#page=7) asks why the person was absent (Q2.4), but all those who report a temporary absence go on to answer the questions about their job.
 
-In the regular rounds, reported temporary absence from a job or business counts as employment. In the 2021-2023 questionnaires, a yes to Q2.3 leads to the reason for absence (Q2.4) and the job questions. A no skips to the job-search section. The reason is recorded but does not change that routing. The 2022 and 2023 forms specify absence during the whole reference week.
+The [ILO standard (19th ICLS, paragraph 29)](https://www.ilo.org/wcmsp5/groups/public/---dgreports/---stat/documents/normativeinstrument/wcms_230304.pdf#page=9) uses the reason for absence to assess whether the person remains attached to the job. For annual leave or sick leave, the reason alone normally establishes job attachment. For a temporary layoff, for example, the standard calls for a further check on continued pay, the total duration of the absence, or both.
 
-The [May-July 2020 phone rounds](https://statsmauritius.govmu.org/Documents/Statistics/ESI/2020/EI1553/RCMPHS_May-July%2020.pdf#page=10) applied an additional test. Temporary absence counted if it was for a qualifying routine reason, the expected absence was no more than three months, or the person continued to receive full or partial pay. The first quarter and later phone rounds did not apply this extra test.
+The [May-July 2020 telephone interviews](https://statsmauritius.govmu.org/Documents/Statistics/ESI/2020/EI1553/RCMPHS_May-July%2020.pdf#page=10) were the exception. GLD counted people on sick leave, holiday or leave following the birth of a child as employed. For other reasons, GLD counted the person as employed only if they expected to return to the same job or business within three months of stopping work or continued to receive full or partial pay.
 
 ## Unemployment
 
-The standard GLD rule is the same in every round: not employed, looking for work, and available to start. The [2003 questionnaire](https://statsmauritius.govmu.org/Documents/Census_and_Surveys/cmphs/quest/CMPHS_Quest_Yr03.pdf#page=6), for example, asks separately about job search (Q3.4) and availability (Q3.11).
+To count as unemployed, a person must be **not employed and available to start work**. They must also meet at least one of three conditions: they looked for work, had a job or business due to start soon (*future starters*), or reported registration with an employment office.
 
-For people who had not looked for work in the previous four weeks, the first follow-up asked whether they would have liked to work during the reference week in 2015-2016 (Q2.34) and 2019 (Q2.32). In 2017-2018, it asked instead whether they were available to work during that week (Q2.32). All five rounds retained a separate question about whether the person could have started work during the reference week if work had been available (Q2.36 in 2015-2016; Q2.34 in 2017-2019).
+A ✓ indicates that GLD uses the condition in that round. An X means the survey could not identify that group separately among people who did not report looking for work. Availability is required in every round.
 
-The table lists only the extra routes for people who did not report looking for work. They still need to be not employed and available to start. People who report a job or business starting soon are referred to below as *future starters*.
+| Year | Looking for work | Future starter | Employment office registration | Available to work |
+|---|:---:|:---:|:---:|:---:|
+| 1999 | ✓ | ✓ | X | ✓ |
+| 2001-2002 | ✓ | X | X | ✓ |
+| 2003-2004 | ✓ | ✓ | X | ✓ |
+| 2005 to Q1 2020 | ✓ | ✓ | ✓ | ✓ |
+| 2020 May-July (telephone) | ✓ | ✓ | X | ✓ |
+| 2020 September, October and December (telephone) | ✓ | ✓ | ✓ | ✓ |
+| 2021-2023 | ✓ | ✓ | ✓ | ✓ |
 
-| Rounds | Additional routes without job search |
-|---|---|
-| 1999, 2003-2004 | Future starters. |
-| 2001-2002 | None. |
-| 2005 through Q1 2020 | Future starters or registered with the employment office. |
-| 2020 May-July phone | Future starters only. Not probed for employment office registration. |
-| 2020 September, October and December phone | Future starters or registered with the employment office. |
-| 2021-2023 | Future starters or registered with the employment office. |
+**Future starters.** In 2001 and 2002, people who had not looked for work went straight to the availability question (Q2.3 to Q2.11 in 2001 and Q3.3 to Q3.7 in 2002). Neither questionnaire asked why they had not looked for work. In the other rounds, starting a job or business soon was one of the reasons listed for not looking, as in the [2003 questionnaire](https://statsmauritius.govmu.org/Documents/Census_and_Surveys/cmphs/quest/CMPHS_Quest_Yr03.pdf#page=6).
 
-The registration question differs by round. Q1 2020 and 2021-2023 ask whether the person registered in the previous four weeks. The other rounds with this route ask whether the person is on the register.
+**Employment office registration.** Before 2005, the survey asked about registration only as a follow-up to job search. It could not identify registered people who had not looked for work. From 2005 to 2019 and in the September, October and December 2020 interviews, GLD uses current registration. In Q1 2020 and 2021-2023, GLD uses registration in the previous four weeks. The May-July 2020 interviews did not ask about registration.
+
+**Availability.** In 2015-2016 and 2019, people who had not looked for work were first asked whether they would have liked to work (Q2.34 and Q2.32, respectively). In 2017-2018, they were asked whether they were available to work (Q2.32). In all five rounds, GLD uses the separate question on whether they could have started work during the reference week (Q2.36 in 2015-2016 and Q2.34 in 2017-2019).
 
 ## Underemployment
 
