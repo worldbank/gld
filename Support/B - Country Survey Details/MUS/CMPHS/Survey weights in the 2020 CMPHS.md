@@ -1,6 +1,6 @@
 # Survey weights in the 2020 CMPHS
 
-Use the supplied quarterly weight (`weight_q`) for the first quarter (Q1, January-March) and the supplied monthly weight (`weight_m`) for a single phone round. To compare the observed rounds with the national annual figures in the [Statistics Mauritius annual report](https://statsmauritius.govmu.org/Documents/Statistics/ESI/2021/EI1583/LF_Emp_Unemp_Yr20_180521.pdf#page=1), GLD constructs a separate weight, `weight_annual`. The official annual weights were not available to GLD.
+Use the supplied quarterly weight (`weight_q`) for the first quarter (Q1, January-March) and the supplied monthly weight (`weight_m`) for a single phone round. To compare the observed rounds with the national annual figures in the [Statistics Mauritius annual report](Utilities/MUS_2020_CMPHS_AR-CMPHS-Results.pdf#page=1), GLD constructs a separate weight, `weight_annual`. The official annual weights were not available to GLD.
 
 ## How GLD weights the rounds
 
@@ -12,14 +12,14 @@ For each record aged 16 or older with a positive survey weight, GLD calculates:
 
 For example, Q1 is one round, so each eligible Q1 record retains **9,192 / 21,832 = 42.1%** of its quarterly weight. May is one round too: each eligible May record retains **1,838 / 21,832 = 8.4%** of its monthly weight. The shares use all 21,832 records, but only **18,535 records** receive an annual weight. Their weights add up to an estimated **947,186 people aged 16+**.
 
-GLD received [all six phone rounds conducted](https://statsmauritius.govmu.org/Documents/Statistics/By_Subject/Labour/CMPHS%20Methodology_211123.pdf#page=1). No interviews took place in April, August or November. The saved weight gives more influence to rounds with more records, not to rounds covering more months. It does not estimate the three months without interviews or replace groups left out of a phone round.
+GLD received [all six phone rounds conducted](Utilities/MUS_2023_CMPHS_Methodology.pdf#page=1). No interviews took place in April, August or November. The saved weight gives more influence to rounds with more records, not to rounds covering more months. It does not estimate the three months without interviews or replace groups left out of a phone round.
 
 ## Who the phone rounds covered
 
 | Round | Person records (all ages in the file) | Who was listed and who answered the labour questions |
 |---|---:|---|
 | Q1 (January-March) | 9,192 | The roster includes all ages. This is the only round with labour status for people aged 65+. |
-| May, June and July | 5,282 across three files | The released records cover ages 16-64 outside full-time education, including some part-time students. No one aged 65+ appears in these files. [May-July report, p. 10](https://statsmauritius.govmu.org/Documents/Statistics/ESI/2020/EI1553/RCMPHS_May-July%2020.pdf#page=10) |
+| May, June and July | 5,282 across three files | The released records cover ages 16-64 outside full-time education, including some part-time students. No one aged 65+ appears in these files. [May-July report, p. 10](Utilities/MUS_2020_CMPHS_Telephone-Survey-May-Jul.pdf#page=10) |
 | September, October and December | 7,358 across three files | The rosters include all ages, but the labour questions cover ages 16-64. People aged 65+ can therefore be listed without an employment or unemployment response. |
 
 The later phone rosters contain **1,012 records** for people aged 65+ with unknown labour status. Their annual weights add up to **51,984 people**. They count in the estimated population aged 16+, but not in any labour status category. A missing response is not treated as being outside the labour force.
