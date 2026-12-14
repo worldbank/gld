@@ -758,10 +758,10 @@ foreach ed_var of local ed_vars {
 	is not the published eligibility rule. */
 	gen byte _inlabor = !missing(age) & age >= minlaborage & (survey_form == 1 | age <= 64)
 	gen byte _attachment = inlist(r_absreason, 1, 2, 3) | r_returnsoon == 1 | inlist(r_payduring, 1, 2) if survey_form == 2 & r_away == 1
-	gen byte _seeking = r_search == 1 | (survey_form == 1 & r_search == 2 & r_registration == 1)
+	gen byte _seeking = r_search == 1
 	* Q1 Q2.33 is the non-search branch. A No skips the direct availability item.
 	gen byte _q1_nointent = survey_form == 1 & r_search == 2 & r_wants == 2 & missing(r_registration) & missing(r_available)
-	gen byte _notseeking = r_search == 2 & (survey_form != 1 | r_registration == 2 | _q1_nointent)
+	gen byte _notseeking = r_search == 2
 	gen byte _nojob = r_work == 2 & r_activity == 2 & (r_away == 2 | (survey_form == 2 & r_away == 1 & _attachment == 0))
 
 	gen byte lstatus = .
@@ -769,10 +769,10 @@ foreach ed_var of local ed_vars {
 	replace lstatus = 1 if _inlabor & r_work == 2 & r_activity == 1
 	replace lstatus = 1 if _inlabor & r_work == 2 & r_activity == 2 & r_away == 1 & (survey_form != 2 | _attachment == 1)
 	replace lstatus = 2 if _inlabor & _nojob & _seeking & r_available == 1
-	* Available future starters and standing registrants are separate CMPHS exceptions.
+	* Available future starters qualify in all three forms. Registration alone does not.
 	replace lstatus = 2 if missing(lstatus) & _inlabor & _nojob & r_search == 2 & r_available == 1 ///
 	    & ((survey_form == 1 & r_searchreason == 10) | (survey_form == 2 & r_searchreason == 7) ///
-	    | (survey_form == 3 & (r_searchreason == 8 | r_registration == 1)))
+	    | (survey_form == 3 & r_searchreason == 8))
 	* Within the labour module, classify everyone else as outside the labour force.
 	replace lstatus = 3 if missing(lstatus) & _inlabor
 	assert inlist(lstatus, 1, 2, 3) if _inlabor

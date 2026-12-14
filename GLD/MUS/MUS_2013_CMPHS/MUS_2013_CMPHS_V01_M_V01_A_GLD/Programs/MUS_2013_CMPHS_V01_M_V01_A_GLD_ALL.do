@@ -783,10 +783,9 @@ foreach ed_var of local ed_vars {
 	* Q2.29 and Q2.34: searched in the last four weeks and available to start.
 	replace lstatus = 2 if missing(lstatus) & work == 2 & activ == 2 & absentwk == 2 ///
 	    & lookwk == 1 & availwk == 1
-	* Keep available future starters (Q2.33) and Employment Service registrants
-	* (Q2.44) on the non-search branch, as in the later CMPHS rounds.
+	* Available future starters (Q2.33) qualify without job search. Registration alone does not.
 	replace lstatus = 2 if missing(lstatus) & work == 2 & activ == 2 & absentwk == 2 ///
-	    & lookwk == 2 & availwk == 1 & (whynotlookwk == 10 | registered == 1)
+	    & lookwk == 2 & availwk == 1 & whynotlookwk == 10
 	replace lstatus = 3 if missing(lstatus) & age >= minlaborage & !missing(age)
 	replace lstatus = . if age < minlaborage | missing(age)
 	label var lstatus "Labor status"

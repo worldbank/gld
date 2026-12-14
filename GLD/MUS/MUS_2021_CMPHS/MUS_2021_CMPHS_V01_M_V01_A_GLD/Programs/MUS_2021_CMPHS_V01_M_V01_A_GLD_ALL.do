@@ -829,9 +829,8 @@ foreach ed_var of local ed_vars {
 	    & q22activ_repairwork == 2 & q22activ_hawker == 2 ///
 	    & q22activ_transport == 2 & q22activ_domesticserv == 2 ///
 	    & q22activ_eldercare == 2 & q22activ_otherjob == 2 & q23_tempaway == 1
-	* Employment Service registration is a search action in the past-four-weeks question.
-	* The skip pattern routes registered non-searchers to availability like other jobseekers.
-	* Available respondents with a job or business to start soon also qualify.
+	* Require availability and either job search or a job or business starting soon.
+	* Registration alone does not establish job search.
 	replace lstatus = 2 if missing(lstatus) & q21workforpay == 2 ///
 	    & q22activ_vegetable == 2 & q22activ_animal == 2 & q22activ_fishing == 2 ///
 	    & q22activ_preparefood == 2 & q22activ_tailoring == 2 ///
@@ -839,7 +838,7 @@ foreach ed_var of local ed_vars {
 	    & q22activ_repairwork == 2 & q22activ_hawker == 2 ///
 	    & q22activ_transport == 2 & q22activ_domesticserv == 2 ///
 	    & q22activ_eldercare == 2 & q22activ_otherjob == 2 & q23_tempaway == 2 ///
-	    & (lookwk == 1 | (lookwk == 2 & (registered == 1 | whynotlookwk == 10))) & availwk == 1
+	    & (lookwk == 1 | (lookwk == 2 & whynotlookwk == 10)) & availwk == 1
 	replace lstatus = . if missing(age) | age < 12
 	replace lstatus = 3 if missing(lstatus) & age >= minlaborage & !missing(age)
 	replace lstatus = . if missing(age)
@@ -852,9 +851,10 @@ foreach ed_var of local ed_vars {
 
 *<_potential_lf_>
 	gen byte potential_lf = .
-	* Outside the labour force: split unavailable searchers and available non-searchers.
-	replace potential_lf = 1 if lstatus == 3 & availwk == 2 ///
-	    & (lookwk == 1 | (lookwk == 2 & registered == 1))
+	replace potential_lf = 1 if lstatus == 3 & lookwk == 1 & availwk == 2
+	* Registered non-searchers generally skip the question about wanting work.
+	replace potential_lf = (availwk == 1 & q228liketowork != 2) if lstatus == 3 ///
+	    & lookwk == 2 & registered == 1 & inlist(availwk, 1, 2)
 	replace potential_lf = 1 if lstatus == 3 & lookwk == 2 & registered == 2 ///
 	    & q228liketowork == 1 & availwk == 1
 	* Do not treat a skipped or unknown answer as No.
@@ -884,7 +884,7 @@ foreach ed_var of local ed_vars {
 	gen byte nlfreason = whynotavail if lstatus == 3 & availwk != 1 ///
 	    & inrange(whynotavail, 1, 14)
 	replace nlfreason = whynotlookwk if lstatus == 3 & missing(nlfreason) ///
-	    & lookwk == 2 & registered == 2 & inrange(whynotlookwk, 1, 14)
+	    & lookwk == 2 & inlist(registered, 1, 2) & inrange(whynotlookwk, 1, 14)
 	* Temporary illness is distinct from the permanent-disability response.
 	recode nlfreason (1 2 = 1) (3 = 3) (4 = 4) (8 = 2) (5/7 9/14 = 5) (else = .)
 	label var nlfreason "Reason not in the labor force"

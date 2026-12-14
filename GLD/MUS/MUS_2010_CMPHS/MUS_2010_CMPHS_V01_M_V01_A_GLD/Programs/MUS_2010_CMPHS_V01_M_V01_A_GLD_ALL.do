@@ -737,10 +737,10 @@ foreach ed_var of local ed_vars {
 	label var lstatus "Labor status"
 	la de lbllstatus 1 "Employed" 2 "Unemployed" 3 "Non-LF"
 	label values lstatus lbllstatus
-	* Available future starters and current Employment Service registrants.
+	* Available future starters qualify without job search. Registration alone does not.
 	replace lstatus = 2 if (lstatus == 3 | missing(lstatus)) & age >= minlaborage & !missing(age) ///
 	    & workfor1hour == 2 & activity == 2 & absentforwork == 2 ///
-	    & lookingforwork == 2 & availableforwork == 1 & (whynotlookingwork == 8 | registered == 1)
+	    & lookingforwork == 2 & availableforwork == 1 & whynotlookingwork == 8
 	* The remaining 8 eligible records did not meet either labour-force definition.
 	replace lstatus = 3 if missing(lstatus) & !missing(age, minlaborage) & age >= minlaborage
 	assert inlist(lstatus, 1, 2, 3) if !missing(age, minlaborage) & age >= minlaborage

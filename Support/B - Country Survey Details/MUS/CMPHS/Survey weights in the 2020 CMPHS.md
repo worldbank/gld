@@ -38,16 +38,16 @@ The percentages have different denominators: the **employment-to-population rati
 | Method, ages 16+ | Formula for each count | Population aged 16+ | Employed (employment-to-population ratio) | Unemployed (unemployment rate) |
 |---|---|---:|---:|---:|
 | Statistics Mauritius annual report | Published count | 1,001,700 | 517,900 (51.7%) | 52,200 (9.2%) |
-| **Saved: round size, no coverage adjustment** | `sum(round size / 21,832 * round total)` | **947,186** | **516,105 (54.5%)** | **51,129 (9.0%)** |
-| Calendar, no coverage adjustment | `sum(months represented / 12 * round total)` | 927,125 | 505,936 (54.6%) | 53,016 (9.5%) |
-| Round size, with Q1 coverage adjustment | `sum(round size / 21,832 * adjusted round total)` | 982,262 | 523,558 (53.3%) | 51,253 (8.9%) |
-| Calendar, with Q1 coverage adjustment (previous GLD method) | `sum(months represented / 12 * adjusted round total)` | 978,687 | 515,154 (52.6%) | 53,182 (9.4%) |
+| **Saved: round size, no coverage adjustment** | `sum(round size / 21,832 * round total)` | **947,186** | **516,105 (54.5%)** | **48,305 (8.6%)** |
+| Calendar, no coverage adjustment | `sum(months represented / 12 * round total)` | 927,125 | 505,936 (54.6%) | 50,377 (9.1%) |
+| Round size, with Q1 coverage adjustment | `sum(round size / 21,832 * adjusted round total)` | 982,262 | 523,558 (53.3%) | 48,429 (8.5%) |
+| Calendar, with Q1 coverage adjustment (previous GLD method) | `sum(months represented / 12 * adjusted round total)` | 978,687 | 515,154 (52.6%) | 50,542 (8.9%) |
 
-Compared with the previous GLD method, the saved estimate counts about 950 more employed people but 31,501 fewer people aged 16+ overall. That smaller denominator raises the employment-to-population ratio from 52.6% to 54.5%. Compared with the official report, the unemployment rates are close (9.0% versus 9.2%), but the saved population estimate is 54,514 lower and its employment-to-population ratio is 2.8 percentage points higher.
+Compared with the previous GLD method, the saved estimate counts about 950 more employed people but 31,501 fewer people aged 16+ overall. That smaller denominator raises the employment-to-population ratio from 52.6% to 54.5%. The saved estimate puts unemployment at 8.6%, compared with 9.2% in the official report. The population estimate is 54,514 lower and the employment-to-population ratio is 2.8 percentage points higher.
 
 Two further checks address phone coverage:
 
-- **Restrict the population before comparing weights.** For ages 16-64 outside full-time education (using the Q1 approximation above), round-size and calendar weights give unemployment rates of 9.1% and 9.5%, respectively. The corresponding employment-to-population ratios are 64.7% and 64.0%. Here the population denominator is the restricted group, not everyone aged 16+.
-- **Test an assumption about older adults with unknown status.** Keep the population estimate fixed at 947,186. If the 51,984 older people represented on the later rosters had the same employment and unemployment proportions as people aged 65+ in Q1, estimated employment would rise to 520,867 (55.0%). Unemployment would remain at 51,129, but the unemployment rate would fall to 8.9% because the labour force would be larger. This test does not change any individual record or add older adults to the May-July files.
+- **Restrict the population before comparing weights.** For ages 16-64 outside full-time education (using the Q1 approximation above), round-size and calendar weights give unemployment rates of 8.6% and 9.1%, respectively. The corresponding employment-to-population ratios are 64.7% and 64.0%. Here the population denominator is the restricted group, not everyone aged 16+.
+- **Test an assumption about older adults with unknown status.** Keep the population estimate fixed at 947,186. If the 51,984 older people represented on the later rosters had the same employment and unemployment proportions as people aged 65+ in Q1, estimated employment would rise to 520,867 (55.0%). Unemployment would remain at 48,305, but the unemployment rate would fall to 8.5% because the labour force would be larger. This test does not change any individual record or add older adults to the May-July files.
 
 [Back to the Mauritius CMPHS introduction](1.%20Introduction%20to%20Mauritius%20CMPHS.md)
