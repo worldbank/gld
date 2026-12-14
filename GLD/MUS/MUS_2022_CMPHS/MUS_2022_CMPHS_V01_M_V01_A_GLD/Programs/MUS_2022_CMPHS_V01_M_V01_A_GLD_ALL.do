@@ -643,10 +643,10 @@ Education module is only asked to those XX and older.
 	    ((educlevel == 16 & inlist(schatt, 2, 3)) | ///
 	     (educlevel == 17 & schatt != 1))
 	replace educat7 = 2 if missing(educat7) & inrange(educlevel, 11, 17)
-	* GLD counts attendance from Form IV (Grade 10) as secondary complete.
-	* Code 28 identifies the separate extended/pre-vocational track.
-	replace educat7 = 4 if missing(educat7) & (inrange(educlevel, 21, 26) | educlevel == 28)
-	replace educat7 = 5 if missing(educat7) & (educlevel == 27 | inrange(educlevel, 31, 34))
+	* Both Form IV (Grade 10) tracks count as secondary complete.
+	* Code 28 identifies extended Grade 9+/10 (pre-vocational Year IV).
+	replace educat7 = 4 if missing(educat7) & inrange(educlevel, 21, 26)
+	replace educat7 = 5 if missing(educat7) & (inlist(educlevel, 27, 28) | inrange(educlevel, 31, 34))
 	* The delivered qualification length changed; use the leading level digit, not the old thresholds.
 	tempvar qual_level
 	gen byte `qual_level' = floor(qualific/10000) if inrange(qualific, 10000, 89999)

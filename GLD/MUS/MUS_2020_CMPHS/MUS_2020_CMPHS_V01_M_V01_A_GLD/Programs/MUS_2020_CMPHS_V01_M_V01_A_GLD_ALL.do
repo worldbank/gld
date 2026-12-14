@@ -622,10 +622,10 @@ Education module is only asked to those XX and older.
 	    ((r_edu == 16 & (r_school == 3 | (survey_form == 1 & r_school == 2))) | ///
 	     (r_edu == 17 & !(r_school == 1 | (survey_form != 1 & r_school == 2))))
 	replace educat7 = 2 if missing(educat7) & inrange(r_edu, 11, 17)
-	* GLD counts attendance from Form IV (Grade 10) as secondary complete.
-	* Code 32 identifies the separate pre-vocational track.
-	replace educat7 = 4 if missing(educat7) & (inrange(r_edu, 21, 26) | r_edu == 32)
-	replace educat7 = 5 if missing(educat7) & inrange(r_edu, 27, 31)
+	* Both Form IV (Grade 10) tracks count as secondary complete.
+	* Code 32 identifies pre-vocational Year IV.
+	replace educat7 = 4 if missing(educat7) & inrange(r_edu, 21, 26)
+	replace educat7 = 5 if missing(educat7) & inrange(r_edu, 27, 32)
 	label var educat7 "Level of education 1"
 	la de lbleducat7 1 "No education" 2 "Primary incomplete" 3 "Primary complete" 4 "Secondary incomplete" 5 "Secondary complete" 6 "Higher than secondary but not university" 7 "University incomplete or complete"
 	label values educat7 lbleducat7
