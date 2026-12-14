@@ -4,19 +4,19 @@ Mauritius has six years of primary education (Grades 1 to 6) and up to seven yea
 
 ## Mapping to GLD education levels
 
-In most CMPHS rounds, the question on education level covers schooling only up to Form VI (Grade 13). The highest GLD category this question alone can identify is secondary complete (`educat7 = 5`). To identify post-secondary attainment, GLD uses a [separate question on qualifications and courses](Utilities/MUS_2023_CMPHS_Q-Household.pdf#page=5).
+In most CMPHS rounds, the question on education level covers schooling only up to Form VI (Grade 13). The highest GLD category this question alone can identify is secondary complete (`educat7 = 5`). To identify post-secondary attainment, GLD uses a separate question on qualifications and courses.
 
 | GLD category (`educat7`) | Highest level reported in the CMPHS |
 |---|---|
 | 1. No education | No schooling or pre-primary education only |
 | 2. Primary incomplete | Grades 1 to 5, or still attending Grade 6 |
 | 3. Primary complete | Left school at Grade 6 (Standard VI), with or without an exam pass |
-| 4. Secondary incomplete | Grades 7 to 10 or still attending Grade 11 (Form V). From 2004, also includes those who left Grade 11 without passing. |
-| 5. Secondary complete | Passed Grade 11 or attended Grade 12 or 13 (Form VI). Before 2004, leaving school at Grade 11 also counts as complete. |
+| 4. Secondary incomplete | Grades 7 to 10 or still attending Grade 11 (Form V). From 2004, this also includes former pupils who did not pass Grade 11. |
+| 5. Secondary complete | Grade 11 reported as completed (before 2004) or passed (from 2004). In all rounds, attendance in Grade 12 or 13 (Form VI) counts as secondary complete. |
 | 6. Higher than secondary but not university | Certificate or diploma above secondary school but below degree level |
 | 7. University incomplete or complete | Undergraduate or postgraduate study |
 
-The 1999 and 2001-2003 rounds recorded the last grade attended but not the exam result. From 2004, the GLD uses the exam result for Grade 11. For comparability across rounds, the GLD keeps the same rule for Grade 6: pupils still attending are classified as primary incomplete and those who left school at that grade as primary complete.
+Before 2004, the CMPHS asked former pupils for the highest level they had completed. It did not record whether they had passed the School Certificate examination. From 2004, the GLD uses the exam result to distinguish those who passed Grade 11 from those who did not. This limits comparisons of secondary completion across 2003 and 2004. The Grade 6 rule is unchanged across rounds.
 
 ## Comparability across years
 
