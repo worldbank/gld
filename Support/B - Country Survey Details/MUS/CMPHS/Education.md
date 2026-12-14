@@ -4,7 +4,7 @@ Mauritius has six years of primary education (Grades 1 to 6) and up to seven yea
 
 ## Mapping to GLD education levels
 
-In most rounds, the CMPHS asks about the highest school grade and other qualifications separately. The GLD uses the qualification or current course of study to distinguish [post-secondary diplomas](Utilities/MUS_2001_CMPHS_Results.pdf#page=4) from [university study](Utilities/MUS_2002_CMPHS_Results.pdf#page=5). See the [2010](Utilities/MUS_2010_CMPHS_Q-Household-B1.pdf#page=2) and [2023](Utilities/MUS_2023_CMPHS_Q-Household.pdf#page=5) questionnaires.
+In most CMPHS rounds, the question on education level covers schooling only up to Form VI (Grade 13). The highest GLD category this question alone can identify is secondary complete (`educat7 = 5`). The GLD uses the [separate question on qualifications and courses](Utilities/MUS_2023_CMPHS_Q-Household.pdf#page=5) to distinguish education above secondary but below university (`educat7 = 6`) from university study, whether completed or not (`educat7 = 7`).
 
 | GLD category (`educat7`) | Highest level reported in the CMPHS |
 |---|---|
