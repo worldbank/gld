@@ -616,8 +616,12 @@ Education module is only asked to those XX and older.
 	replace educat7 = 1 if missing(educat7) & (r_edu == 1 | ///
 	    (survey_form == 1 & missing(r_edu) & inrange(r_school, 4, 6)) | ///
 	    (survey_form != 1 & r_school == 4 & (r_edu == 0 | missing(r_edu))))
-	replace educat7 = 2 if missing(educat7) & inrange(r_edu, 11, 16)
-	replace educat7 = 3 if missing(educat7) & r_edu == 17
+	* As in 1999-2003, former Grade 6 pupils count as primary complete even without an exam pass.
+	* Attendance code 2 means former pupil in Q1 but current pupil by phone.
+	replace educat7 = 3 if missing(educat7) & ///
+	    ((r_edu == 16 & (r_school == 3 | (survey_form == 1 & r_school == 2))) | ///
+	     (r_edu == 17 & !(r_school == 1 | (survey_form != 1 & r_school == 2))))
+	replace educat7 = 2 if missing(educat7) & inrange(r_edu, 11, 17)
 	replace educat7 = 4 if missing(educat7) & (inrange(r_edu, 21, 28) | r_edu == 32)
 	replace educat7 = 5 if missing(educat7) & inrange(r_edu, 29, 31)
 	label var educat7 "Level of education 1"

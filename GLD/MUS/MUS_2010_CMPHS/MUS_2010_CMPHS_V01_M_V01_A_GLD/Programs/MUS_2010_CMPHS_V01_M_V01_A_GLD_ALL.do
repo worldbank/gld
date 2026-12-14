@@ -581,11 +581,13 @@ label var ed_mod_age "Education module application age"
 
 
 *<_educat7_>
-	* Use the round-specific completion codes: attending the final grade is not a pass.
 	gen byte educat7 = .
 	replace educat7 = 1 if educationlevel == 1 | (missing(educationlevel) & inlist(schoolattendance, 4, 5, 6))
-	replace educat7 = 2 if inrange(educationlevel, 11, 16)
-	replace educat7 = 3 if educationlevel == 17
+	* As in 1999-2003, former Grade 6 pupils count as primary complete even without an exam pass.
+	replace educat7 = 3 if missing(educat7) & ///
+	    ((educationlevel == 16 & inlist(schoolattendance, 2, 3)) | ///
+	     (educationlevel == 17 & schoolattendance != 1))
+	replace educat7 = 2 if missing(educat7) & inrange(educationlevel, 11, 17)
 	replace educat7 = 4 if inrange(educationlevel, 21, 28)
 	replace educat7 = 5 if inrange(educationlevel, 29, 31)
 	* Apply the 2008 undergraduate/postgraduate coding to the same three-digit series (inferred).

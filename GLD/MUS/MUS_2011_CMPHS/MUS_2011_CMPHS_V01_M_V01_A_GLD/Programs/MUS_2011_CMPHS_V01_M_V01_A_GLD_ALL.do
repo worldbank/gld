@@ -565,8 +565,11 @@ label var ed_mod_age "Education module application age"
 	gen byte `school_level' = mod(educlevel, 100) if inrange(educlevel, 100, 399)
 	gen byte educat7 = .
 	replace educat7 = 1 if inlist(educlevel, 4, 5, 6) | `school_level' == 1
-	replace educat7 = 2 if inrange(`school_level', 11, 16)
-	replace educat7 = 3 if `school_level' == 17
+	* As in 1999-2003, former Grade 6 pupils count as primary complete even without an exam pass.
+	replace educat7 = 3 if missing(educat7) & ///
+	    ((`school_level' == 16 & inlist(schoolatt, 2, 3)) | ///
+	     (`school_level' == 17 & schoolatt != 1))
+	replace educat7 = 2 if missing(educat7) & inrange(`school_level', 11, 17)
 	replace educat7 = 4 if inrange(`school_level', 21, 28)
 	replace educat7 = 5 if inrange(`school_level', 29, 31)
 	* Q1.11 uses NSCED-97: first digit is level, remaining digits are field of study.

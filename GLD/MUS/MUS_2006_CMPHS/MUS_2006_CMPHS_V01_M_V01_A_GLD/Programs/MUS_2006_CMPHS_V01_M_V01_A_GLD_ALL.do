@@ -573,9 +573,11 @@ label var ed_mod_age "Education module application age"
 	* No schooling requires an explicit never-attended response and no other studies.
 	replace educat7 = 1 if age >= 5 & !missing(age) & missing(educlevel) & inlist(schoolatt, 3, 4) ///
 	    & whenstudied == 4 & missing(qualcourse)
-	* Count a primary or secondary pass, not attendance in the examination grade.
-	replace educat7=2 if inrange(educlevel, 11, 16)
-	replace educat7=3 if educlevel == 17
+	* As in 1999-2003, former Grade 6 pupils count as primary complete even without an exam pass.
+	replace educat7 = 3 if missing(educat7) & ///
+	    ((educlevel == 16 & schoolatt == 2) | ///
+	     (educlevel == 17 & schoolatt != 1))
+	replace educat7 = 2 if missing(educat7) & inrange(educlevel, 11, 17)
 	replace educat7=4 if inrange(educlevel, 21, 28)
 	replace educat7=5 if inrange(educlevel, 29, 31)
 

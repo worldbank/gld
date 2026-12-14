@@ -208,8 +208,30 @@ else gen double `archive_activity' = .
 	quietly duplicates tag, gen(`exact_copies')
 	assert `exact_copies' == 0
 	drop `exact_copies'
-	* Two nonidentical pairs remain. Fail here rather than drop either version.
+
+	* The two remaining pairs agree except for weight (881003) or transfers (1125903).
 	duplicates report pid
+	preserve
+	    bysort pid: keep if _N > 1
+	    assert inlist(pid, "881003", "1125903")
+	    bysort pid: assert _N == 2
+	    * Temporarily set the conflicting values to missing to verify that all other fields match.
+	    * The restore command brings back the original values before the random draw.
+	    replace newweight = . if pid == "881003"
+	    foreach v in otherpens otherincome totaltrans {
+	        replace `v' = . if pid == "1125903"
+	    }
+	    duplicates drop
+	    isid pid
+	restore
+
+	* Sort the two versions consistently before randomly retaining one per person.
+	isid pid newweight totaltrans, missok sort
+	set seed 2007
+	tempvar draw
+	by pid: gen double `draw' = runiform() if _N == 2
+	bysort pid (`draw'): keep if _n == 1
+	drop `draw'
 	isid pid
 	label var pid "Individual ID"
 *</_pid_>
@@ -593,9 +615,11 @@ label var ed_mod_age "Education module application age"
 	* No schooling requires an explicit never-attended response and no other studies.
 	replace educat7 = 1 if age >= 5 & !missing(age) & missing(educlevel) & inlist(schoolatt, 3, 4) ///
 	    & whenstudied == 4 & missing(qualcourse)
-	* Count a primary or secondary pass, not attendance in the examination grade.
-	replace educat7=2 if inrange(educlevel, 11, 16)
-	replace educat7=3 if educlevel == 17
+	* As in 1999-2003, former Grade 6 pupils count as primary complete even without an exam pass.
+	replace educat7 = 3 if missing(educat7) & ///
+	    ((educlevel == 16 & schoolatt == 2) | ///
+	     (educlevel == 17 & schoolatt != 1))
+	replace educat7 = 2 if missing(educat7) & inrange(educlevel, 11, 17)
 	replace educat7=4 if inrange(educlevel, 21, 28)
 	replace educat7=5 if inrange(educlevel, 29, 31)
 

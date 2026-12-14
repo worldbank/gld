@@ -636,11 +636,13 @@ Education module is only asked to those XX and older.
 
 
 *<_educat7_>
-	* Use the round-specific completion codes: attending the final grade is not a pass.
 	gen byte educat7 = .
 	replace educat7 = 1 if educlevel == 1 | (missing(educlevel) & inlist(schatt, 4, 5, 6))
-	replace educat7 = 2 if inrange(educlevel, 11, 16)
-	replace educat7 = 3 if educlevel == 17
+	* As in 1999-2003, former Grade 6 pupils count as primary complete even without an exam pass.
+	replace educat7 = 3 if missing(educat7) & ///
+	    ((educlevel == 16 & inlist(schatt, 2, 3)) | ///
+	     (educlevel == 17 & schatt != 1))
+	replace educat7 = 2 if missing(educat7) & inrange(educlevel, 11, 17)
 	replace educat7 = 4 if inrange(educlevel, 21, 28) | educlevel == 31
 	replace educat7 = 5 if inrange(educlevel, 32, 34)
 	* The delivered qualification length changed; use the leading level digit, not the old thresholds.

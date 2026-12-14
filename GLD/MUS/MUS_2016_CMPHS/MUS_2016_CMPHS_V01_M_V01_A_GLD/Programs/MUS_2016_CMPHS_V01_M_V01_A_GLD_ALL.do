@@ -663,10 +663,11 @@ Education module is only asked to those XX and older.
 	* Code 4 also means never attended school, even though the person can read/write.
 	replace educat7 = 1 if age >= 5 & !missing(age) & missing(educat7) & schatt == 4 & whenstudied == 5 ///
 	    & (missing(educlevel) | educlevel == 99) & missing(qualific)
-	* Route 4: Primary incomplete
-	replace educat7 = 2 if educat7 == . & inrange(educlevel, 11, 16)
-	* Route 5: Primary complete
-	replace educat7 = 3 if educat7 == . & educlevel == 17
+	* Routes 4-5: As in 1999-2003, former Grade 6 pupils count as primary complete even without an exam pass.
+	replace educat7 = 3 if missing(educat7) & ///
+	    ((educlevel == 16 & inlist(schatt, 2, 3)) | ///
+	     (educlevel == 17 & schatt != 1))
+	replace educat7 = 2 if missing(educat7) & inrange(educlevel, 11, 17)
 	* Route 6: Form V not passed (28) and pre-vocational Form IV (32) are incomplete.
 	replace educat7 = 4 if educat7 == . & (inrange(educlevel, 21, 28) | educlevel == 32)
 	* Route 7: Secondary complete

@@ -87,13 +87,19 @@ In 2023 it was the **share**, not the number, classified as secondary incomplete
 
 **No education is not the same as a missing grade.** For people aged 5+ in the 1999 and 2001-2009 rounds, GLD uses the explicit never-attended response when grade and course are blank and the person reports no other studies. In 2013-2019, this rule also captures people who never attended school but can read and write. In 2021, reporting no additional coursework does not establish that a person never attended school: if they attended but the grade is unknown, attainment stays missing.
 
-| Survey years | How GLD identifies completion |
+**Primary completion.** GLD classifies former pupils whose last grade was Standard VI (Grade 6) as **primary complete** (`educat7 = 3`), even if they did not pass the exam. Pupils still in Grade 6 are **primary incomplete** (`educat7 = 2`). This is a measure of attainment, not an exam pass rate.
+
+The 1999 and 2001-2003 rounds report the grade but not the exam result. From 2004, code `16` combines pupils still in Grade 6 with those who left without passing. GLD uses school attendance to distinguish the two groups. Code `17` indicates a pass and counts as complete unless the respondent is still attending Grade 6. In 2011, these codes are the last two digits of the education variable. In 2020, attendance code `2` identifies former pupils in the first quarter but current pupils in the phone rounds.
+
+Among respondents aged 16 or older, the unweighted share classified as primary complete was **27.8% in 2003** and **28.3% in 2004**. Requiring an exam pass in 2004 would reduce that year's share to 9.8%, a distinction the 2003 survey cannot make.
+
+**Secondary completion.** GLD uses the Form V exam result when the survey reports it.
+
+| Survey years | How GLD identifies secondary completion |
 |---|---|
-| 1999 and 2001-2003 | The survey reports the grade, not the exam result. For former pupils, Standard VI (Grade 6) is a proxy for primary completion and Form V for secondary completion. Current pupils in either grade are coded incomplete; Form IV is also incomplete. Reaching Form VI counts as secondary complete. The exam result cannot be verified for former pupils. |
-| 2004-2005 | The questionnaire distinguishes Standard VI not passed or still attending (`16`) from passed (`17`), and Form V not passed or still attending (`25`) from passed (`26`). Passing Form V or reaching Form VI counts as secondary complete. |
-| 2006-2021 | The same rule applies, including the 2020 phone rounds. Standard VI passed is `17`; Form V passed is `29`. Form IV, including the pre-vocational track where identified, and Form V not passed or still attending are secondary incomplete. |
+| 1999 and 2001-2003 | For former pupils, Form V is a proxy for secondary completion. Current Form V pupils and those who report Form IV are coded incomplete. Reaching Form VI counts as secondary complete. |
+| 2004-2005 | The questionnaire distinguishes Form V not passed or still attending (`25`) from passed (`26`). Passing Form V or reaching Form VI counts as secondary complete. |
+| 2006-2021 | The same rule applies, including the 2020 phone rounds. Form V passed is `29`. Form IV, including the pre-vocational track where identified, and Form V not passed or still attending are secondary incomplete. |
 | 2022-2023 | The meaning is unchanged, but Form V not passed or still attending is now `31`, and passed is `32`. In 2023 a separate code (`35`) identifies a pass with fewer than five credits; both pass codes count as secondary complete. |
 
-For example, a pupil still in Grade 6 is **primary incomplete**. A former pupil who reports passing Grade 6 is **primary complete**. See the 2005 coding manual, the 2013 data dictionary and the 2023 questionnaire, Q1.10.
-
-For comparisons across 2003 and 2004, combine primary incomplete and primary complete if the distinction between reaching and passing the final grade is not needed. Among respondents aged 16+, the unweighted primary-complete share falls from 27.8% to 9.8%. Applying the 2003 grade-based rule to the 2004 sample instead gives 28.3%. GLD retains the reported exam result from 2004 onward.
+See the 2005 coding manual, the 2013 data dictionary and the 2023 questionnaire, Q1.10.
