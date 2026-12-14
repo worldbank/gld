@@ -718,7 +718,10 @@ foreach ed_var of local ed_vars {
 	gen byte lstatus=.
 	* Q4.2 and Q4.3 probe family work and other activities before the absence question.
 	replace lstatus=1 if q401didwork==1 | q402helpfamily==1 | q403checkagain==1 | q404aabsence==1
-	replace lstatus=2 if missing(lstatus) & q401didwork==2 &  q412alookjob==1 & q420availwk==1
+	* Q4.12b asks those who did not look for a job whether they took steps to start a business.
+	tempvar seeking
+	gen byte `seeking' = q412alookjob == 1 | (q412alookjob == 2 & q412bbusiness == 1)
+	replace lstatus = 2 if missing(lstatus) & q401didwork == 2 & `seeking' & q420availwk == 1
 	replace lstatus=3 if missing(lstatus) & age>= minlaborage & !missing(age)
 	replace lstatus=. if age<minlaborage
 	label var lstatus "Labor status"
@@ -733,7 +736,7 @@ foreach ed_var of local ed_vars {
 *<_potential_lf_>
 	gen byte potential_lf = .
 	replace potential_lf = 0 if lstatus == 3
-	replace potential_lf = 1 if (q412alookjob==1 | q420availwk==1) & lstatus == 3
+	replace potential_lf = 1 if (`seeking' | q420availwk == 1) & lstatus == 3
 	replace potential_lf = . if age < minlaborage & !missing(age)
 	replace potential_lf = . if lstatus != 3
 	label var potential_lf "Potential labour force status"

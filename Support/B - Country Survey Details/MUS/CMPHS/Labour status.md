@@ -26,6 +26,8 @@ A ✓ indicates that GLD uses the condition in that round. An X means the survey
 | 2020 September, October and December (telephone) | ✓ | ✓ | ✓ | ✓ |
 | 2021-2023 | ✓ | ✓ | ✓ | ✓ |
 
+**Looking for work.** In 1999, the CMPHS asked people who had not looked for a job (Q4.12a) whether they had taken steps to start a business (Q4.12b). GLD counts both activities as job search. Of the 671 people aged 16 and over counted as looking for work in the table below, 657 looked for a job and 14 took steps to start a business.
+
 **Future starters.** In 2001 and 2002, people who had not looked for work went straight to the availability question (Q2.3 to Q2.11 in 2001 and Q3.3 to Q3.7 in 2002). Neither questionnaire asked why they had not looked for work. In the other rounds, starting a job or business soon was one of the reasons listed for not looking, as in the [2003 questionnaire](Utilities/MUS_2003_CMPHS_Q-Household.pdf#page=6).
 
 **Employment office registration.** GLD treats registration as a proxy for active job search. A person who did not report looking for work can therefore count as unemployed if they were registered, had no job and were available to start work.
@@ -44,7 +46,7 @@ The largest difference was in 2021. Of the 22,646 unemployed people who reported
 
 | Year | Looking for work | Future starters | Registered | Registered and looking | Registration only | Total unemployed | Rate difference (pp) |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 1999 (sample) | 657 | 6 | 167 | 167 | n/a | 663 | 0.07 |
+| 1999 (sample) | 671 | 6 | 167 | 167 | n/a | 677 | 0.07 |
 | 2001 (sample) | 955 | n/a | 295 | 295 | n/a | 955 | 0.00 |
 | 2002 (sample) | 863 | n/a | 286 | 286 | n/a | 863 | 0.00 |
 | 2003 (sample) | 643 | 6 | 222 | 222 | n/a | 649 | 0.05 |
@@ -89,7 +91,7 @@ The table compares GLD, Statistics Mauritius reports, and ILOSTAT for each avail
 
 | Year | Employed (employment-to-population ratio) | Unemployed (unemployment rate) | Working-age population |
 |---|---|---|---|
-| 1999 | GLD: No weight (55.6% unweighted)<br>Official: n/a<br>ILOSTAT: 480,500 (52.2%) | GLD: No weight (8.2% unweighted)<br>Official: n/a<br>ILOSTAT: n/a | GLD: No weight<br>Official: n/a<br>ILOSTAT: n/a |
+| 1999 | GLD: No weight (55.6% unweighted)<br>Official: n/a<br>ILOSTAT: 480,500 (52.2%) | GLD: No weight (8.4% unweighted)<br>Official: n/a<br>ILOSTAT: n/a | GLD: No weight<br>Official: n/a<br>ILOSTAT: n/a |
 | 2001 | GLD: No weight (52.5% unweighted)<br>Official: n/a<br>ILOSTAT: 454,636 (52.7%) | GLD: No weight (9.1% unweighted)<br>Official: n/a<br>ILOSTAT: 45,731 (9.1%) | GLD: No weight<br>Official: n/a<br>ILOSTAT: 862,324 |
 | 2002 | GLD: No weight (53.2% unweighted)<br>Official: n/a<br>ILOSTAT: 470,052 (53.9%) | GLD: No weight (8.2% unweighted)<br>Official: n/a (7.2%)<br>ILOSTAT: 42,013 (8.2%) | GLD: No weight<br>Official: n/a<br>ILOSTAT: 872,126 |
 | 2003 | GLD: No weight (57.3% unweighted)<br>Official: n/a<br>ILOSTAT: 507,415 (57.5%) | GLD: No weight (6.0% unweighted)<br>Official: n/a (7.7%)<br>ILOSTAT: 31,837 (5.9%) | GLD: No weight<br>Official: n/a<br>ILOSTAT: 882,512 |
