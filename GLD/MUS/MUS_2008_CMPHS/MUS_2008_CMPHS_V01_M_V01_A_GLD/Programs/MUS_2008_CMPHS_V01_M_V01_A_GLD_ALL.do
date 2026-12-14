@@ -583,8 +583,10 @@ label var ed_mod_age "Education module application age"
 	    ((educlevel == 16 & inlist(schoolatt, 2, 3)) | ///
 	     (educlevel == 17 & schoolatt != 1))
 	replace educat7 = 2 if missing(educat7) & inrange(educlevel, 11, 17)
-	replace educat7=4 if inrange(educlevel, 21, 28)
-	replace educat7=5 if inrange(educlevel, 29, 31)
+	* As in 1999-2003, former pupils who completed Form V need not have passed the exam.
+	replace educat7 = 5 if missing(educat7) & ///
+	    (inrange(educlevel, 29, 31) | (educlevel == 28 & inlist(schoolatt, 2, 3)))
+	replace educat7 = 4 if missing(educat7) & inrange(educlevel, 21, 28)
 	* Q1.10 coding guide: 5 is undergraduate and 6 is postgraduate.
 	gen qual1d = int(qualcourse/100)
 	replace educat7=6 if qual1d == 4

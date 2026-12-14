@@ -622,8 +622,10 @@ Education module is only asked to those XX and older.
 	    ((r_edu == 16 & (r_school == 3 | (survey_form == 1 & r_school == 2))) | ///
 	     (r_edu == 17 & !(r_school == 1 | (survey_form != 1 & r_school == 2))))
 	replace educat7 = 2 if missing(educat7) & inrange(r_edu, 11, 17)
+	* As in 1999-2003, former pupils who completed Form V need not have passed the exam.
+	replace educat7 = 5 if missing(educat7) & ///
+	    (inrange(r_edu, 29, 31) | (r_edu == 28 & (r_school == 3 | (survey_form == 1 & r_school == 2))))
 	replace educat7 = 4 if missing(educat7) & (inrange(r_edu, 21, 28) | r_edu == 32)
-	replace educat7 = 5 if missing(educat7) & inrange(r_edu, 29, 31)
 	label var educat7 "Level of education 1"
 	la de lbleducat7 1 "No education" 2 "Primary incomplete" 3 "Primary complete" 4 "Secondary incomplete" 5 "Secondary complete" 6 "Higher than secondary but not university" 7 "University incomplete or complete"
 	label values educat7 lbleducat7

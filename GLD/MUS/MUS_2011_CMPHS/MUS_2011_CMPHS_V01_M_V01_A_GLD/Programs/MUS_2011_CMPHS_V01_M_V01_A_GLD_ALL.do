@@ -570,8 +570,10 @@ label var ed_mod_age "Education module application age"
 	    ((`school_level' == 16 & inlist(schoolatt, 2, 3)) | ///
 	     (`school_level' == 17 & schoolatt != 1))
 	replace educat7 = 2 if missing(educat7) & inrange(`school_level', 11, 17)
-	replace educat7 = 4 if inrange(`school_level', 21, 28)
-	replace educat7 = 5 if inrange(`school_level', 29, 31)
+	* As in 1999-2003, former pupils who completed Form V need not have passed the exam.
+	replace educat7 = 5 if missing(educat7) & ///
+	    (inrange(`school_level', 29, 31) | (`school_level' == 28 & inlist(schoolatt, 2, 3)))
+	replace educat7 = 4 if missing(educat7) & inrange(`school_level', 21, 28)
 	* Q1.11 uses NSCED-97: first digit is level, remaining digits are field of study.
 	* Same post-secondary qualification groups as 2012. School code 99 alone is not a level.
 	gen byte `qual_level' = floor(qualcourse / 1000) if inrange(qualcourse, 1000, 8999)

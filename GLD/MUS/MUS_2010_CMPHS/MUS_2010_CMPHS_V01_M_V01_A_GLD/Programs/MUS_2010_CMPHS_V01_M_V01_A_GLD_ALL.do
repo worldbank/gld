@@ -588,8 +588,10 @@ label var ed_mod_age "Education module application age"
 	    ((educationlevel == 16 & inlist(schoolattendance, 2, 3)) | ///
 	     (educationlevel == 17 & schoolattendance != 1))
 	replace educat7 = 2 if missing(educat7) & inrange(educationlevel, 11, 17)
-	replace educat7 = 4 if inrange(educationlevel, 21, 28)
-	replace educat7 = 5 if inrange(educationlevel, 29, 31)
+	* As in 1999-2003, former pupils who completed Form V need not have passed the exam.
+	replace educat7 = 5 if missing(educat7) & ///
+	    (inrange(educationlevel, 29, 31) | (educationlevel == 28 & inlist(schoolattendance, 2, 3)))
+	replace educat7 = 4 if missing(educat7) & inrange(educationlevel, 21, 28)
 	* Apply the 2008 undergraduate/postgraduate coding to the same three-digit series (inferred).
 	tempvar qual_level
 	gen byte `qual_level' = floor(qualification/100) if inrange(qualification, 100, 899)

@@ -643,8 +643,10 @@ Education module is only asked to those XX and older.
 	    ((educlevel == 16 & inlist(schatt, 2, 3)) | ///
 	     (educlevel == 17 & schatt != 1))
 	replace educat7 = 2 if missing(educat7) & inrange(educlevel, 11, 17)
-	replace educat7 = 4 if inrange(educlevel, 21, 28) | educlevel == 31
-	replace educat7 = 5 if inrange(educlevel, 32, 34)
+	* As in 1999-2003, former pupils who completed Form V need not have passed the exam.
+	replace educat7 = 5 if missing(educat7) & ///
+	    (inrange(educlevel, 32, 34) | (educlevel == 31 & inlist(schatt, 2, 3)))
+	replace educat7 = 4 if missing(educat7) & (inrange(educlevel, 21, 28) | educlevel == 31)
 	* The delivered qualification length changed; use the leading level digit, not the old thresholds.
 	tempvar qual_level
 	gen byte `qual_level' = floor(qualific/10000) if inrange(qualific, 10000, 89999)
