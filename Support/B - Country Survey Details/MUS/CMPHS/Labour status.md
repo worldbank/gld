@@ -79,7 +79,7 @@ Registration counts include only reported registrations. The registration item w
 
 ## Underemployment
 
-In 2013-2019 and 2021-2023 the regular CMPHS asks employed respondents who were available for extra work whether they looked for additional or alternative work with more hours. GLD uses that answer as a proxy for wanting more hours: Yes is 1 and No is 0. A skipped or unanswered search question remains missing, including when a respondent was not available and therefore was not asked. People who were not employed are outside the measure. This is not the official time-related underemployment rate: GLD does not impose a weekly hours threshold.
+In 2013-2019 and 2021-2023, the CMPHS asked employed people available for extra work whether they had looked for work with more hours. GLD uses their answers as a proxy for wanting more hours. Unlike the official measure, GLD applies no weekly hours threshold.
 
 ## Comparing Rounds
 
