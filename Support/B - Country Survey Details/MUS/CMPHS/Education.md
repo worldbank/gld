@@ -1,6 +1,6 @@
 # Education in the Mauritius CMPHS
 
-Mauritius has six years of primary education (Grades 1 to 6) and up to seven years of [general secondary education](https://education.govmu.org/Pages/Education%20Sectors/Secondary%20Education/Secondary-Education-.aspx) (Grades 7 to 13). Pupils sit for the [School Certificate and Higher School Certificate examinations](Utilities/MUS_2020_Education-Card.pdf#page=4) at the end of Grades 11 and 13, respectively.
+Mauritius has six years of primary education (Grades 1 to 6) and up to seven years of secondary education (Grades 7 to 13).
 
 ## Mapping to GLD education levels
 
