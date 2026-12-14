@@ -11,14 +11,16 @@ In most CMPHS rounds, the question on education level covers schooling only up t
 | 1. No education | No schooling or pre-primary education only |
 | 2. Primary incomplete | Grades 1 to 5, or still attending Grade 6 |
 | 3. Primary complete | Left school at Grade 6 (Standard VI), with or without an exam pass |
-| 4. Secondary incomplete | Grades 7 to 9 |
-| 5. Secondary complete | Attended Form IV (Grade 10) in either stream, or Grades 11 to 13 |
+| 4. Secondary incomplete | Grades 7 to 9 (Forms I to III) |
+| 5. Secondary complete | Grade 10 (Form IV) in the regular or extended (pre-vocational) stream, or Grades 11 to 13 |
 | 6. Higher than secondary but not university | Certificate or diploma above secondary school but below degree level |
 | 7. University incomplete or complete | Undergraduate or postgraduate study |
 
-GLD counts attendance in Form IV as secondary complete in both the regular and extended (pre-vocational) streams. The CMPHS identifies extended Form IV separately from 2013. In 2022 and 2023, the questionnaire labels it Grade 9+/10. Students need not have finished the year or passed the School Certificate exam.
+**Primary education.** Before 2004, the CMPHS did not record exam results. For consistency across rounds, GLD counts former pupils who finished Grade 6 as primary complete whether or not they passed the exam.
 
-Before 2004, the CMPHS did not record exam results. For consistency across rounds, GLD counts former pupils who finished Grade 6 as primary complete whether or not they passed the exam.
+**Secondary education.** GLD counts attendance in either Form IV stream as secondary complete, even if the pupil has not finished the year or passed the School Certificate exam. Since 2013, the CMPHS has used code `27` for regular Form IV. For extended Form IV, it used `32` in 2013-2021 and `28` in 2022-2023. The [questionnaire](Utilities/MUS_2023_CMPHS_Q-Household.pdf#page=5) labels code `28` as Grade 9+/10, which is Form IV rather than regular Grade 9 (Form III).
+
+**Post-secondary education.** In 1999, the education level question also identified university study. In 2020, the first-quarter questionnaire asked about qualifications separately, while the telephone interviews recorded certificates, diplomas and degrees in the education level question.
 
 ## Comparability across years
 
