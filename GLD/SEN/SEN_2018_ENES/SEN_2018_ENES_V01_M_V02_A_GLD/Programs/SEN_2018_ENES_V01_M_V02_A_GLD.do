@@ -37,6 +37,7 @@
 -----------------------------------------------------------------------
 <_Version Control_>
 
+`* Date: [2026-12-15] - SEN_2018_ENES_V01_M_V02 - Revised education and employment status harmonization to improve cross-year consistency.`
 
 </_Version Control_>
 
