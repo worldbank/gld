@@ -37,6 +37,7 @@
 -----------------------------------------------------------------------
 <_Version Control_>
 2026-12-10 | SEN_2022_ENES_V01_M_V02_A | Updated industry, occupation, and employment sector harmonization using modules D, E, and F.
+* Date: [2026-12-16] - SEN_2022_ENES_V01_M_V02 - Corrected weekly hours and contract coding.
 </_Version Control_>
 
 -------------------------------------------------------------------------*/
@@ -569,6 +570,7 @@ save "`path_in_stata'/SEN_2022_ENES_workingdata.dta", replace
 	replace migrated_from_code = "12 - Kaffrine"    if `orig_reg' == 12
 	replace migrated_from_code = "13 - Kedougou"    if `orig_reg' == 13
 	replace migrated_from_code = "14 - Sedhiou"     if `orig_reg' == 14
+	replace migrated_from_code = "" if migrated_binary != 1
 	label var migrated_from_code "Code of migration area as subnatid level of migrated_from_cat"
 *</_migrated_from_code_>
 
@@ -624,12 +626,17 @@ save "`path_in_stata'/SEN_2022_ENES_workingdata.dta", replace
 *<_ed_mod_age_>
 
 /* <_ed_mod_age_note>
+
+Education module is only asked to those XX and older.
+
+</_ed_mod_age_note> */
+/* Senegal-specific note (original):
 	Education information is available for individuals
 	below school-entry age.
-</_ed_mod_age_note> */
+*/
 
 	gen byte ed_mod_age = 0
-	label var ed_mod_age "Education module application age"
+label var ed_mod_age "Education module application age"
 
 *</_ed_mod_age_>
 
@@ -641,7 +648,7 @@ save "`path_in_stata'/SEN_2022_ENES_workingdata.dta", replace
 	replace school = 0 if b29 == 2
 	label var school "Attending school"
 	la de lblschool 0 "No" 1 "Yes"
-	label values school lblschool
+	label values school  lblschool
 
 *</_school_>
 
@@ -780,7 +787,7 @@ save "`path_in_stata'/SEN_2022_ENES_workingdata.dta", replace
 	gen byte educat5 = educat7
 	recode educat5 4=3 5=4 6 7=5
 	label var educat5 "Level of education 2"
-	la de lbleducat5 1 "No education" 2 "Primary incomplete" 3 "Primary complete but secondary incomplete" 4 "Secondary complete" 5 "Some tertiary/post-secondary"
+	la de lbleducat5 1 "No education" 2 "Primary incomplete"  3 "Primary complete but secondary incomplete" 4 "Secondary complete" 5 "Some tertiary/post-secondary"
 	label values educat5 lbleducat5
 
 *</_educat5_>
@@ -971,7 +978,8 @@ foreach ed_var of local ed_vars {
 *<_lstatus_>
 	gen byte lstatus = .
 	*c5c includes people working on their own things at home , there is no information on whether they sell or not. c1c==1 | c4c==1 | c7==1| c5c==1 
-	replace lstatus=1 if c1c==1 | c2c== 1| c4c==1 | c7==1| c5c==1 //has a job in the past 7 days 
+	* Include both interns and apprentices working during the last 7 days.
+	replace lstatus=1 if c1c==1 | c2c==1 | inlist(c4c,1,2) | c7==1 | c5c==1
 	replace lstatus=1 if c6_1==1|c6_2==1|c6_3==1|c6_4==1|c6_5==1|c6_6==1|c6_7==1|c6_8==1
 	replace lstatus = 1 if c3c == 1
 	recode lstatus (.=2) if inrange(c9,1,3) | c9==5 | c9==10
@@ -1036,16 +1044,11 @@ foreach ed_var of local ed_vars {
 
 {
 *<_empstat_>
-
-/* <_empstat_note>
-	Apprentices and interns are classified as non-paid employees,
-	following the GLD Manual's guidance on apprentices.
-	The original survey category does not distinguish between
-	apprentices and interns.
-</_empstat_note> */
-
-	gen byte empstat=c14 if lstatus == 1
-	recode empstat (2/3=1) (4=3) (6=4) (5 7=2)
+	* Classify apprentices and interns as paid employees
+	* unless explicitly identified as unpaid.
+	gen byte empstat = c14 if lstatus == 1
+	recode empstat (1/3 7=1) (5=2) (4=3) (6=4)
+	replace empstat = . if lstatus != 1
 	label var empstat "Employment status during past week primary job 7 day recall"
 	la de lblempstat 1 "Paid employee" 2 "Non-paid employee" 3 "Employer" 4 "Self-employed" 5 "Other, workers not classifiable by status"
 	label values empstat lblempstat
@@ -1064,9 +1067,11 @@ foreach ed_var of local ed_vars {
     replace ocusec = 2 if c14 == 5 ///
         & inrange(f6,1,5) & lstatus == 1
 
-    label var ocusec "Sector of activity primary job 7 day recall"
-    la de lblocusec 1 "Public Sector, Central Government, Army" 2 "Private, NGO" 3 "State owned" 4 "Public or State-owned, but cannot distinguish"
-    label values ocusec lblocusec
+    replace ocusec = . if lstatus != 1
+
+	label var ocusec "Sector of activity primary job 7 day recall"
+	la de lblocusec 1 "Public Sector, Central Government, Army" 2 "Private, NGO" 3 "State owned" 4 "Public or State-owned, but cannot distinguish"
+	label values ocusec lblocusec
 
 *</_ocusec_>
 
@@ -1116,6 +1121,8 @@ foreach ed_var of local ed_vars {
     gen str4 industrycat_isic = substr(industry_orig, 1, 2) + "00" ///
         if !missing(industry_orig)
 
+    replace industrycat_isic = "" if lstatus != 1
+
     * Check that no errors --> using our universe check function, count should be 0 (no obs wrong)
     * https://github.com/worldbank/gld/tree/main/Support/Z%20-%20GLD%20Ecosystem%20Tools/ISIC%20ISCO%20universe%20check
     preserve 
@@ -1125,7 +1132,7 @@ foreach ed_var of local ed_vars {
     list
     assert `r(N)' == 0
     restore
-    label var industrycat_isic "ISIC code of primary job 7 day recall"
+	label var industrycat_isic "ISIC code of primary job 7 day recall"
 
 *</_industrycat_isic_>
 
@@ -1154,9 +1161,11 @@ foreach ed_var of local ed_vars {
     replace industrycat10=10 if inrange(industrycat_isic,"9700","9899")
     replace industrycat10=10 if inrange(industrycat_isic,"9900","9999")
 
-    label var industrycat10 "1 digit industry classification, primary job 7 day recall"
-    la de lblindustrycat10 1 "Agriculture" 2 "Mining" 3 "Manufacturing" 4 "Public utilities" 5 "Construction" 6 "Commerce" 7 "Transport and Comnunications" 8 "Financial and Business Services" 9 "Public Administration" 10 "Other Services, Unspecified"
-    label values industrycat10 lblindustrycat10
+    replace industrycat10 = . if lstatus != 1
+
+	label var industrycat10 "1 digit industry classification, primary job 7 day recall"
+	la de lblindustrycat10 1 "Agriculture" 2 "Mining" 3 "Manufacturing" 4 "Public utilities" 5 "Construction"  6 "Commerce" 7 "Transport and Comnunications" 8 "Financial and Business Services" 9 "Public Administration" 10 "Other Services, Unspecified"
+	label values industrycat10 lblindustrycat10
 
 *</_industrycat10_>
 
@@ -1166,9 +1175,9 @@ foreach ed_var of local ed_vars {
     gen byte industrycat4 = industrycat10
     recode industrycat4 (1=1)(2 3 4 5=2)(6 7 8 9=3)(10=4)
 
-    label var industrycat4 "Broad Economic Activities classification, primary job 7 day recall"
-    la de lblindustrycat4 1 "Agriculture" 2 "Industry" 3 "Services" 4 "Other"
-    label values industrycat4 lblindustrycat4
+	label var industrycat4 "Broad Economic Activities classification, primary job 7 day recall"
+	la de lblindustrycat4 1 "Agriculture" 2 "Industry" 3 "Services" 4 "Other"
+	label values industrycat4 lblindustrycat4
 
 *</_industrycat4_>
 
@@ -1210,6 +1219,8 @@ foreach ed_var of local ed_vars {
 
     gen str4 occup_isco = occup_orig
 
+    replace occup_isco = "" if lstatus != 1
+
     * Check that no errors --> using our universe check function, count should be 0 (no obs wrong)
     * https://github.com/worldbank/gld/tree/main/Support/Z%20-%20GLD%20Ecosystem%20Tools/ISIC%20ISCO%20universe%20check
     preserve 
@@ -1219,7 +1230,7 @@ foreach ed_var of local ed_vars {
     list
     assert `r(N)' == 0
     restore
-    label var occup_isco "ISCO code of primary job 7 day recall"
+	label var occup_isco "ISCO code of primary job 7 day recall"
 
 *</_occup_isco_>
 
@@ -1238,11 +1249,13 @@ foreach ed_var of local ed_vars {
     replace occup = 10 ///
         if c14 == 5 & f4_b == 0
 
-    label var occup "1 digit occupational classification, primary job 7 day recall"
+    replace occup = . if lstatus != 1
 
-    la de lbloccup 1 "Managers" 2 "Professionals" 3 "Technicians" 4 "Clerks" 5 "Service and market sales workers" 6 "Skilled agricultural" 7 "Craft workers" 8 "Machine operators" 9 "Elementary occupations" 10 "Armed forces" 99 "Others"
+	label var occup "1 digit occupational classification, primary job 7 day recall"
 
-    label values occup lbloccup
+	la de lbloccup 1 "Managers" 2 "Professionals" 3 "Technicians" 4 "Clerks" 5 "Service and market sales workers" 6 "Skilled agricultural" 7 "Craft workers" 8 "Machine operators" 9 "Elementary occupations" 10 "Armed forces"  99 "Others"
+
+	label values occup lbloccup
 
 *</_occup_>
 
@@ -1254,9 +1267,9 @@ foreach ed_var of local ed_vars {
     replace occup_skill = 2 if inrange(occup, 4, 8)
     replace occup_skill = 1 if occup == 9
 
-    la de lblskill 1 "Low skill" 2 "Medium skill" 3 "High skill"
-    label values occup_skill lblskill
-    label var occup_skill "Skill based on ISCO standard primary job 7 day recall"
+	la de lblskill 1 "Low skill" 2 "Medium skill" 3 "High skill"
+	label values occup_skill lblskill
+	label var occup_skill "Skill based on ISCO standard primary job 7 day recall"
 
 *</_occup_skill_>
 *<_wage_no_compen_>
@@ -1381,17 +1394,26 @@ foreach ed_var of local ed_vars {
 	gen double wage_no_compen = d12a if empstat == 1 & d12a!=9999
 	replace wage_no_compen = wage_monthly if empstat == 1 & need_imp == 1
 	replace wage_no_compen = . if wage_no_compen == 0
+	replace wage_no_compen = . if lstatus != 1
 	label var wage_no_compen "Last wage payment primary job 7 day recall"
 *</_wage_no_compen_>
 
 
 *<_unitwage_>
+
+/* <_unitwage_note>
+	Unitwage refers to the unit used to record wage_no_compen, *not* the unit of
+	general wage payent. For example, PHL LFS asks about wage periodicity, then
+	asks for basic daily pay. The value of that pay would be wage_no_compen,
+	while unitwage is code 1 ("Daily") for all, regardless of the periodicity.
+</_unitwage_note> */
 	gen byte unitwage = .
 	replace unitwage = 1 if empstat == 1 & inrange(d12a, 0.01, 9998) & d12b == 1
 	replace unitwage = 2 if empstat == 1 & inrange(d12a, 0.01, 9998) & d12b == 2
 	replace unitwage = 5 if empstat == 1 & inrange(d12a, 0.01, 9998) & d12b == 3
 	replace unitwage = 8 if empstat == 1 & inrange(d12a, 0.01, 9998) & d12b == 4
 	replace unitwage = 5 if empstat == 1 & !inrange(d12a, 0.01, 9998) & need_imp == 1
+	replace unitwage = . if mi(wage_no_compen)
 	label var unitwage "Last wages' time unit primary job 7 day recall"
 	la de lblunitwage 1 "Daily" 2 "Weekly" 3 "Every two weeks" 4 "Bimonthly"  5 "Monthly" 6 "Trimester" 7 "Biannual" 8 "Annually" 9 "Hourly" 10 "Other"
 	label values unitwage lblunitwage
@@ -1399,7 +1421,11 @@ foreach ed_var of local ed_vars {
 *</_unitwage_>
 
 *<_whours_>
-	gen whours = d29c
+	* Usual weekly hours proxy: days per week x hours per day.
+	gen whours = d29b*d29c if inrange(d29b,0,7) & inrange(d29c,0,24) & lstatus==1
+	replace whours = e20b*e20c if missing(whours) & inlist(empstat,3,4) & inrange(e20b,0,7) & inrange(e20c,0,24) & lstatus==1
+	replace whours = f15 if missing(whours) & empstat==2 & inrange(f15,0,168) & lstatus==1
+	replace whours = . if lstatus != 1
 	label var whours "Hours of work in last week primary job 7 day recall"
 *</_whours_>
 
@@ -1426,7 +1452,8 @@ foreach ed_var of local ed_vars {
 
 *<_contract_>
 	gen byte contract = d14
-	recode contract 1/4=1 5/7=0 8=.
+	recode contract 1/7=1 8=0 9=.
+	replace contract = . if lstatus != 1
 	label var contract "Employment has contract primary job 7 day recall"
 	la de lblcontract 0 "Without contract" 1 "With contract"
 	label values contract lblcontract
@@ -1436,6 +1463,7 @@ foreach ed_var of local ed_vars {
 *<_healthins_>
 	gen byte healthins = d18_8
 	recode healthins 2=0 3=.
+	replace healthins = . if lstatus != 1
 	label var healthins "Employment has health insurance primary job 7 day recall"
 	la de lblhealthins 0 "Without health insurance" 1 "With health insurance"
 	label values healthins lblhealthins
@@ -1445,6 +1473,7 @@ foreach ed_var of local ed_vars {
 *<_socialsec_>
 	gen byte socialsec = d18_10
 	recode socialsec 2=0 3=.
+	replace socialsec = . if lstatus != 1
 	label var socialsec "Employment has social security insurance primary job 7 day recall"
 	la de lblsocialsec 1 "With social security" 0 "Without social secturity"
 	label values socialsec lblsocialsec
@@ -1454,6 +1483,7 @@ foreach ed_var of local ed_vars {
 *<_union_>
 	gen byte union = d46
 	recode union 2=0
+	replace union = . if lstatus != 1
 	label var union "Union membership at primary job 7 day recall"
 	la de lblunion 0 "Not union member" 1 "Union member"
 	label values union lblunion
@@ -1462,12 +1492,14 @@ foreach ed_var of local ed_vars {
 
 *<_firmsize_l_>
 	gen firmsize_l = d8
+	replace firmsize_l = . if lstatus != 1
 	label var firmsize_l "Firm size (lower bracket) primary job 7 day recall"
 *</_firmsize_l_>
 
 
 *<_firmsize_u_>
 	gen firmsize_u= d8
+	replace firmsize_u = . if lstatus != 1
 	label var firmsize_u "Firm size (upper bracket) primary job 7 day recall"
 *</_firmsize_u_>
 
@@ -1557,7 +1589,7 @@ foreach ed_var of local ed_vars {
 
 
 *<_unitwage_2_>
-	gen byte unitwage_2 = 5
+	gen byte unitwage_2 = .
 	label var unitwage_2 "Last wages' time unit secondary job 7 day recall"
 	label values unitwage_2 lblunitwage
 *</_unitwage_2_>
