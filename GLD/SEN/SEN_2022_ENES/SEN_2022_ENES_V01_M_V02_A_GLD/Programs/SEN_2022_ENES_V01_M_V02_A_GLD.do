@@ -36,7 +36,7 @@
 
 -----------------------------------------------------------------------
 <_Version Control_>
-2026-12-10 | SEN_2022_ENES_V01_M_V02_A | Updated industry, occupation, and employment sector harmonization using modules D, E, and F.
+* Date: [2026-12-16] - SEN_2022_ENES_V01_M_V02 - Updated industry, occupation, and employment sector harmonization using modules D, E, and F.
 * Date: [2026-12-16] - SEN_2022_ENES_V01_M_V02 - Corrected weekly hours and contract coding.
 </_Version Control_>
 
