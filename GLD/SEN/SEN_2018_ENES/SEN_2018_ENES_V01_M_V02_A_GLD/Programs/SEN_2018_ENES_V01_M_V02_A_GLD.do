@@ -16,8 +16,8 @@
 <_Survey Title_>				[SurveyName] </_Survey Title_>
 <_Survey Year_>					[Year of start of the survey] </_Survey Year_>
 <_Study ID_>					[Microdata Library ID if present] </_Study ID_>
-<_Data collection from_>			[MM/YYYY] </_Data collection from_>
-<_Data collection to_>				[MM/YYYY] </_Data collection to_>
+<_Sample size (HH)_>   		    [12,682] </_Sample size (HH)_>
+<_Sample size (IND)_>   		[111,665] </_Sample size (IND)_>
 <_Source of dataset_> 				[Source of data, e.g. NSO] </_Source of dataset_>
 <_Sample size (HH)_> 				[#] </_Sample size (HH)_>
 <_Sample size (IND)_> 				[#] </_Sample size (IND)_>
@@ -36,9 +36,9 @@
 
 -----------------------------------------------------------------------
 <_Version Control_>
-
-
-* Date: [2026-12-16] - SEN_2018_ENES_V01_M_V02 - Corrected weekly hours calculation.
+* Date: [2026-12-16] - SEN_2018_ENES_V01_M_V02
+* Revised education, labor force and employment status harmonization.
+* Corrected weekly hours calculation and employment universe restrictions.
 </_Version Control_>
 
 -------------------------------------------------------------------------*/
