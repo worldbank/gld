@@ -19,8 +19,8 @@
 <_Data collection from_>			[MM/YYYY] </_Data collection from_>
 <_Data collection to_>				[MM/YYYY] </_Data collection to_>
 <_Source of dataset_> 				[Source of data, e.g. NSO] </_Source of dataset_>
-<_Sample size (HH)_> 				[#] </_Sample size (HH)_>
-<_Sample size (IND)_> 				[#] </_Sample size (IND)_>
+<_Sample size (HH)_>    			[12,433] </_Sample size (HH)_>
+<_Sample size (IND)_>   			[106,936] </_Sample size (IND)_>
 <_Sampling method_> 				[Brief description] </_Sampling method_>
 <_Geographic coverage_> 			[To what level is data significant] </_Geographic coverage_>
 <_Currency_> 					[Currency used for wages] </_Currency_>
@@ -35,7 +35,7 @@
 <_INDUS National_>				ISIC REV 4 </_INDUS National_>
 -----------------------------------------------------------------------
 <_Version Control_>
-2026-12-10 | SEN_2019_ENES_V01_M_V02_A | Updated industry, occupation, and employment sector harmonization using modules D, E, and F.
+* Date: [2026-12-16] - SEN_2019_ENES_V01_M_V02 - Updated industry, occupation, and employment sector harmonization using modules D, E, and F.
 * Date: [2026-12-16] - SEN_2019_ENES_V01_M_V02 - Corrected weekly hours and contract coding.
 </_Version Control_>
 
