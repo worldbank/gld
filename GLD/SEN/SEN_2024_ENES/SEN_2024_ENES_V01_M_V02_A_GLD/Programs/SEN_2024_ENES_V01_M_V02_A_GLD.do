@@ -19,8 +19,8 @@
 <_Data collection from_>		[01/2024] </_Data collection from_>
 <_Data collection to_>			[12/2024] </_Data collection to_>
 <_Source of dataset_> 			[NSO] </_Source of dataset_>
-<_Sample size (HH)_> 			[10,461] </_Sample size (HH)_>
-<_Sample size (IND)_> 			[70,966] </_Sample size (IND)_>
+<_Sample size (HH)_>    		[10,461 (Q1-Q3 only)] </_Sample size (HH)_>
+<_Sample size (IND)_>   		[97,334] </_Sample size (IND)_>
 <_Sampling method_> 			[Brief description] </_Sampling method_>
 <_Geographic coverage_> 		[To what level is data significant] </_Geographic coverage_>
 <_Currency_> 					[Currency used for wages] </_Currency_>
