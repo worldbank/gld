@@ -38,8 +38,8 @@
 <_Version Control_>
 
 * Date: [2026-01-27] - Update data to the latest template of the harmonization code.
-* Date: [2026-12-15] - SEN_2015_ENES_V01_M_V02 - Revised education and employment status harmonization to improve cross-year consistency.
 
+* Date: [2026-12-16] - SEN_2015_ENES_V01_M_V02 - Corrected weekly hours calculation.
 </_Version Control_>
 
 -------------------------------------------------------------------------*/
@@ -54,6 +54,7 @@
 clear
 set more off
 set mem 800m
+set varabbrev off
 
 *----------1.2: Set directories------------------------------*
 
@@ -192,6 +193,15 @@ use "`path_in_stata'/SEN_2015_ENES_workingdata.dta", clear
 
 
 *<_hhid_>
+
+/* <_hhid_note>
+
+	The variable should be a string made up of the elements to define it, that is psu code, ssu, ...
+	Each element should always be as long as needed for the longest element. That is, if there are
+	60 psu coded 1 through 60, codes should be 01, 02, ..., 60. If there are 160 it should be 001,
+	002, ..., 160.
+
+</_hhid_note> */
 	gen hhid = substr(ID,1,11)
 	label var hhid "Household ID"
 *</_hhid_>
@@ -285,13 +295,20 @@ use "`path_in_stata'/SEN_2015_ENES_workingdata.dta", clear
 *<_subnatid1_>
 /* <_subnatid1_note>
 
+	The variable is string and country-specific categorical. Numeric entries are coded in string format using the following naming convention: "1 – Hatay". That is, the variable itself is to be string, not a labelled numeric vector. 
+	
+	Example of entries would be "1 - Alaska",  "2 - Arkansas", ...
+
+</_subnatid1_note> */
+/* Senegal-specific note (original):
+
 	The variable is string and country-specific categorical. Numeric entries are coded in string format using the following naming convention: “1 – Hatay”. That is, the variable itself is to be string, not a labelled numeric vector. 
 	
 	Example of entries would be "1 - Alaska",  "2 - Arkansas", ...
 	
 	The state numbering in 2015 differs from the numbering used in subsequent years. To maintain consistency across years, we use the post-2015 state numbering convention here.
 
-</_subnatid1_note> */
+*/
 	gen str subnatid1 = ""
 	replace subnatid1 = "1 - Dakar"        if ba3 == 1
 	replace subnatid1 = "2 - Ziguinchor"   if ba3 == 2
@@ -676,12 +693,17 @@ use "`path_in_stata'/SEN_2015_ENES_workingdata.dta", clear
 *<_ed_mod_age_>
 
 /* <_ed_mod_age_note>
+
+Education module is only asked to those XX and older.
+
+</_ed_mod_age_note> */
+/* Senegal-specific note (original):
 	Education information is available for individuals
 	aged seven years and older.
-</_ed_mod_age_note> */
+*/
 
 	gen byte ed_mod_age = 7
-	label var ed_mod_age "Education module application age"
+label var ed_mod_age "Education module application age"
 
 *</_ed_mod_age_>
 
@@ -693,7 +715,7 @@ use "`path_in_stata'/SEN_2015_ENES_workingdata.dta", clear
 	replace school = 0 if b29 == 2
 	label var school "Attending school"
 	la de lblschool 0 "No" 1 "Yes"
-	label values school lblschool
+	label values school  lblschool
 
 *</_school_>
 
@@ -838,7 +860,7 @@ use "`path_in_stata'/SEN_2015_ENES_workingdata.dta", clear
 	gen byte educat5 = educat7
 	recode educat5 4=3 5=4 6 7=5
 	label var educat5 "Level of education 2"
-	la de lbleducat5 1 "No education" 2 "Primary incomplete" 3 "Primary complete but secondary incomplete" 4 "Secondary complete" 5 "Some tertiary/post-secondary"
+	la de lbleducat5 1 "No education" 2 "Primary incomplete"  3 "Primary complete but secondary incomplete" 4 "Secondary complete" 5 "Some tertiary/post-secondary"
 	label values educat5 lbleducat5
 
 *</_educat5_>
@@ -876,15 +898,15 @@ use "`path_in_stata'/SEN_2015_ENES_workingdata.dta", clear
 *<_% Correction min age_>
 
 ** Drop info for cases under the age for which questions to be asked (do not need a variable for this)
-local ed_var "school literacy educy educat7 educat5 educat4 educat_orig educat_isced"
+local ed_vars "school literacy educy educat7 educat5 educat4 educat_orig educat_isced"
 
-foreach v of local ed_var {
-	cap confirm numeric variable `v'
+foreach ed_var of local ed_vars {
+	cap confirm numeric variable `ed_var'
 	if _rc == 0 { // is indeed numeric
-		replace `v'=. if ( age < ed_mod_age & !missing(age) )
+		replace `ed_var' = . if ( age < ed_mod_age & !missing(age) )
 	}
 	else { // is not
-		replace `v'= "" if ( age < ed_mod_age & !missing(age) )
+		replace `ed_var' = "" if ( age < ed_mod_age & !missing(age) )
 	}
 }
 
@@ -1025,7 +1047,7 @@ foreach v of local ed_var {
 
 	gen byte lstatus = .
 	*c5c includes people working on their own things at home , there is no information on whether they sell or not.
-	replace lstatus=1 if c1c==1 | c2c==1 | c3c==1 | c4c==1 | c5c==1 
+	replace lstatus=1 if c1c==1 | c2c==1 | c3c==1 | inlist(c4c,1,2) | c5c==1 
 	replace lstatus=1 if inlist(c8,1,2)
 	replace lstatus=1 if inlist(c9,1,2,3)
 	
@@ -1114,6 +1136,7 @@ foreach v of local ed_var {
 
 *<_unempldur_u_>
 	gen byte unempldur_u=unempldur_l
+	replace unempldur_u = . if lstatus != 2
 	label var unempldur_u "Unemployment duration (months) upper bracket"
 *</_unempldur_u_>
 }
@@ -1134,14 +1157,15 @@ foreach v of local ed_var {
 *<_empstat_>
 
 /* <_empstat_note>
-	Apprentices and interns are classified as non-paid employees,
-	following the GLD Manual's guidance on apprentices.
+	Apprentices and interns are classified as paid employees,
+	unless explicitly identified as unpaid (review guidance).
 	The original survey category does not distinguish between
 	apprentices and interns.
 </_empstat_note> */
 
 	gen byte empstat=c14 if lstatus == 1
-	recode empstat (2/3=1) (4=3) (6=4) (5 7 8=2)
+	recode empstat (1/3 7=1) (4=3) (6=4) (5 8=2)
+	replace empstat = . if lstatus != 1
 	label var empstat "Employment status during past week primary job 7 day recall"
 	la de lblempstat 1 "Paid employee" 2 "Non-paid employee" 3 "Employer" 4 "Self-employed" 5 "Other, workers not classifiable by status"
 	label values empstat lblempstat
@@ -1220,6 +1244,7 @@ foreach v of local ed_var {
 	
 	
 	
+	replace industrycat_isic = "" if lstatus != 1
 	* Check that no errors --> using our universe check function, count should be 0 (no obs wrong)
 	*https://github.com/worldbank/gld/tree/main/Support/Z%20-%20GLD%20Ecosystem%20Tools/ISIC%20ISCO%20universe%20check
 	
@@ -1257,6 +1282,7 @@ foreach v of local ed_var {
 	replace industrycat10=10 if inrange(industrycat_isic,"9400","9699")
 	replace industrycat10=10 if inrange(industrycat_isic,"9700","9899")
 	replace industrycat10=10 if inrange(industrycat_isic,"9900","9999")
+	replace industrycat10 = . if lstatus != 1
 	label var industrycat10 "1 digit industry classification, primary job 7 day recall"
 	la de lblindustrycat10 1 "Agriculture" 2 "Mining" 3 "Manufacturing" 4 "Public utilities" 5 "Construction"  6 "Commerce" 7 "Transport and Comnunications" 8 "Financial and Business Services" 9 "Public Administration" 10 "Other Services, Unspecified"
 	label values industrycat10 lblindustrycat10
@@ -1314,6 +1340,7 @@ restore
 	replace occup_isco="" if occup_isco==".000" | lstatus != 1
 	label var occup_isco "ISCO code of primary job 7 day recall"
 	
+	replace occup_isco = "" if lstatus != 1
 	* Check that no errors --> using our universe check function, count should be 0 (no obs wrong)
 	* https://github.com/worldbank/gld/tree/main/Support/Z%20-%20GLD%20Ecosystem%20Tools/ISIC%20ISCO%20universe%20check
 	/*
@@ -1341,6 +1368,7 @@ restore
 	replace occup=8 if inrange(occup_isco,"8000","8399")
 	replace occup=9 if inrange(occup_isco,"9000","9699")
 	replace occup=10 if inrange(occup_isco,"0001","0999")
+	replace occup = . if lstatus != 1
 	label var occup "1 digit occupational classification, primary job 7 day recall"
 	la de lbloccup 1 "Managers" 2 "Professionals" 3 "Technicians" 4 "Clerks" 5 "Service and market sales workers" 6 "Skilled agricultural" 7 "Craft workers" 8 "Machine operators" 9 "Elementary occupations" 10 "Armed forces"  99 "Others"
 	label values occup lbloccup
@@ -1361,12 +1389,21 @@ restore
 	* In the questionnaire, but of 12K working, 3K employees only 33 give answer to actual value 
 	* d12a, by cateogry (d13) 669, not enough anywhere, set to missing
 	gen double wage_no_compen = .
+	replace wage_no_compen = . if lstatus != 1
 	label var wage_no_compen "Last wage payment primary job 7 day recall"
 *</_wage_no_compen_>
 
 
 *<_unitwage_>
+
+/* <_unitwage_note>
+	Unitwage refers to the unit used to record wage_no_compen, *not* the unit of
+	general wage payent. For example, PHL LFS asks about wage periodicity, then
+	asks for basic daily pay. The value of that pay would be wage_no_compen,
+	while unitwage is code 1 ("Daily") for all, regardless of the periodicity.
+</_unitwage_note> */
 	gen byte unitwage = . 	
+	replace unitwage = . if mi(wage_no_compen)
 	label var unitwage "Last wages' time unit primary job 7 day recall"
 	la de lblunitwage 1 "Daily" 2 "Weekly" 3 "Every two weeks" 4 "Bimonthly"  5 "Monthly" 6 "Trimester" 7 "Biannual" 8 "Annually" 9 "Hourly" 10 "Other"
 	label values unitwage lblunitwage
@@ -1378,8 +1415,8 @@ restore
 	replace whours =d29c*d29b if inrange(c14,1,3) | c14==7
 	
 	*weird hours per day and days per week, truncate it
-	gen e20c_trun = . if inrange(e20c,25,9999)
-	gen e20b_trun = . if inrange(e20c,8,9999)
+	gen e20c_trun = e20c if inrange(e20c,0,24)
+	gen e20b_trun = e20b if inrange(e20b,0,7)
 	
 	replace whours=e20c_trun*e20b_trun if (c14==4 | c14==6) & (e20c != 99) 
 	replace whours=f15 if c14==5 | c14==8
@@ -1412,6 +1449,7 @@ restore
 *<_contract_>
 	gen byte contract = d14 if lstatus == 1
 	recode contract 1/4=1 5/7=0 8=.
+	replace contract = . if lstatus != 1
 	label var contract "Employment has contract primary job 7 day recall"
 	la de lblcontract 0 "Without contract" 1 "With contract"
 	label values contract lblcontract
@@ -1421,6 +1459,7 @@ restore
 *<_healthins_>
 	gen byte healthins = d18_8 if lstatus == 1
 	recode healthins 2=0 3=.
+	replace healthins = . if lstatus != 1
 	label var healthins "Employment has health insurance primary job 7 day recall"
 	la de lblhealthins 0 "Without health insurance" 1 "With health insurance"
 	label values healthins lblhealthins
@@ -1439,6 +1478,7 @@ restore
 *<_union_>
 	gen byte union = d46 if lstatus == 1
 	recode union 2=0
+	replace union = . if lstatus != 1
 	label var union "Union membership at primary job 7 day recall"
 	la de lblunion 0 "Not union member" 1 "Union member"
 	label values union lblunion
@@ -1459,6 +1499,7 @@ restore
 
 *<_firmsize_u_>
 	gen firmsize_u= firmsize_l
+	replace firmsize_u = . if lstatus != 1
 	label var firmsize_u "Firm size (upper bracket) primary job 7 day recall"
 *</_firmsize_u_>
 
@@ -1661,7 +1702,7 @@ restore
 *<_nlfreason_year_>
 	gen byte nlfreason_year=.
 	label var nlfreason_year "Reason not in the labor force"
-	la de lblnlfreason_year 1 "Student" 2 "Housekeeper" 3 "Retired" 4 "Disable" 5 "Other"
+	la de lblnlfreason_year 1 "Student" 2 "Housekeeper" 3 "Retired" 4 "Disabled" 5 "Other"
 	label values nlfreason_year lblnlfreason_year
 *</_nlfreason_year_>
 
@@ -1705,6 +1746,17 @@ restore
 
 *<_industrycat_isic_year_>
 	gen industrycat_isic_year = .
+
+	* Check that no errors --> using our universe check function, count should be 0 (no obs wrong)
+	* https://github.com/worldbank/gld/tree/main/Support/Z%20-%20GLD%20Ecosystem%20Tools/ISIC%20ISCO%20universe%20check
+	preserve 
+	*drop if missing(industrycat_isic_year)
+	*int_classif_universe, var(industrycat_isic_year) universe(ISIC)
+	count
+	*list
+	*assert `r(N)' == 0
+	restore 
+
 	label var industrycat_isic_year "ISIC code of primary job 12 month recall"
 *</_industrycat_isic_year_>
 
@@ -1733,6 +1785,17 @@ restore
 
 *<_occup_isco_year_>
 	gen occup_isco_year = ""
+
+	* Check that no errors --> using our universe check function, count should be 0 (no obs wrong)
+	* https://github.com/worldbank/gld/tree/main/Support/Z%20-%20GLD%20Ecosystem%20Tools/ISIC%20ISCO%20universe%20check
+	preserve 
+	*drop if missing(occup_isco_year)
+	*int_classif_universe, var(occup_isco_year) universe(ISCO)
+	count
+	*list
+	*assert `r(N)' == 0
+	restore
+
 	label var occup_isco_year "ISCO code of primary job 12 month recall"
 *</_occup_isco_year_>
 
