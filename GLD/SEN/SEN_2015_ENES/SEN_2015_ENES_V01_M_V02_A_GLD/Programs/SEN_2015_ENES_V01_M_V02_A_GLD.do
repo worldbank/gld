@@ -19,8 +19,8 @@
 <_Data collection from_>			[01/2015] </_Data collection from_>
 <_Data collection to_>				[12/2015] </_Data collection to_>
 <_Source of dataset_> 				[Source of data, e.g. NSO] </_Source of dataset_>
-<_Sample size (HH)_> 				5,904 </_Sample size (HH)_>
-<_Sample size (IND)_> 				55,391 </_Sample size (IND)_>
+<_Sample size (HH)_>    			5,903 </_Sample size (HH)_>
+<_Sample size (IND)_>   			53,662 </_Sample size (IND)_>
 <_Sampling method_> 				[Brief description] </_Sampling method_>
 <_Geographic coverage_> 			[To what level is data significant] </_Geographic coverage_>
 <_Currency_> 					[Currency used for wages] </_Currency_>
@@ -39,7 +39,9 @@
 
 * Date: [2026-01-27] - Update data to the latest template of the harmonization code.
 
-* Date: [2026-12-16] - SEN_2015_ENES_V01_M_V02 - Corrected weekly hours calculation.
+* Date: [2026-12-16] - SEN_2015_ENES_V01_M_V02
+* Revised education, labor force and employment status harmonization.
+* Corrected weekly hours calculation and employment universe restrictions.
 </_Version Control_>
 
 -------------------------------------------------------------------------*/
