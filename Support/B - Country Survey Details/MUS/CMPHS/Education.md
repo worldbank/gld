@@ -18,7 +18,18 @@ In most CMPHS rounds, the question on education level covers schooling through G
 | 6. Higher than secondary but not university | Certificate or diploma above secondary school but below degree level |
 | 7. University incomplete or complete | Undergraduate or postgraduate study |
 
-**Primary education.** Before 2004, the CMPHS did not record exam results. For consistency across rounds, GLD counts former pupils who finished Grade 6 as primary complete whether or not they passed the exam.
+**Primary education.** Before 2004, the CMPHS recorded whether pupils had left school at Grade 6 (Standard VI), but not whether they had passed the final exam. From 2004 onwards, the survey distinguishes between those who passed and those who did not. To keep the series comparable, GLD classifies both groups as primary complete (`educat7 = 3`). Pupils still attending Grade 6 are primary incomplete (`educat7 = 2`).
+
+For comparison with [ILOSTAT](https://ilostat.ilo.org/methods/concepts-and-definitions/classification-education/), combine the two GLD primary categories. In 2023, the combined share of people aged 25 and over was 28.9% in GLD and 29.0% in ILOSTAT. ILOSTAT does not report the two categories separately.
+
+Users who require an exam pass for primary completion can reclassify former Grade 6 pupils without a pass as primary incomplete for 2004-2023. In the [2023 questionnaire](Utilities/MUS_2023_CMPHS_Q-Household.pdf#page=5), code `16` covers both current Grade 6 pupils and those who finished without passing. Code `17` denotes a pass. In the 2023 GLD file, restricting the recode to `educat7 == 3` excludes current pupils:
+
+```stata
+clonevar educat7_strict = educat7
+replace educat7_strict = 2 if educat7 == 3 & educat_orig == "16"
+```
+
+For 2004-2012, use the original schooling variable where `educat_orig` records a course code rather than the grade.
 
 **Secondary education.** GLD counts attendance in either Form IV stream as secondary complete, even if the pupil has not finished the year or passed the School Certificate exam.
 
