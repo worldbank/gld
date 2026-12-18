@@ -110,10 +110,9 @@ The general logic here is to impute wage values for people who only answered an 
 21.86% of total non-missing wage values were imputed using this method.
 *<_wage_no_compen_note_>*/
 
-     * Overall --> wage info 
-     * Set values of 0 to missing
-	 gen wage14=E14_1+E14_2
-     replace wage14=. if wage14==0
+     * Keep reported wages regardless of empstat, including non-paid employees.
+     gen wage14 = E14_1 + E14_2 if lstatus == 1
+     replace wage14 = . if wage14 == 0
 
      * First replace outliers by
      winsor2 wage14, suffix(_w) cuts(1 99)
@@ -124,8 +123,8 @@ The general logic here is to impute wage values for people who only answered an 
 
 […]
 
-     * Keep only for employed employees, label
-     replace wage_no_compen=. if lstatus!=1|empstat==2
+     * Include business income where available and set zero wages to missing.
+     replace wage_no_compen = . if lstatus != 1 | wage_no_compen == 0
      label var wage_no_compen "Last wage payment primary job 7 day recall"
 *</_wage_no_compen_>
 ```
