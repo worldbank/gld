@@ -43,15 +43,6 @@
 -----------------------------------------------------------------------
 <_Version Control_>
 
-
-* Date: 2026-12-18 - Reconciled main and secondary occupation groups with detailed codes.
-* Date: 2026-12-17 - Reviewed identifiers, education, job status, income and hours across ILFS waves.
-* Date: 2026-12-17 - Classify apprentices and interns as paid employees in both jobs unless explicitly unpaid.
-
-* Date: 2026-12-18 - Set confirmed unpaid main and secondary job earnings to zero.
-* Date: 2026-12-18 - Retain reliable ISCO major-group codes when finer detail is unavailable or inconsistent.
-* Date: 2026-12-18 - Document household-head exceptions and retain reported relationships.
-
 </_Version Control_>
 
 -------------------------------------------------------------------------*/
