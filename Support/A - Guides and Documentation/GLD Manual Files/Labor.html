@@ -70,7 +70,7 @@ const thebe_selector_output = ".output, .cell_output"
     <link rel="prev" title="Training module" href="Training.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-    <meta name="docbuild:last-update" content="Dec 17, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 18, 2026"/>
   </head>
   
   
@@ -419,6 +419,7 @@ document.write(`
                 <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#variables">Variables</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#labour-status-7-day-reference-period">Labour status, 7-day reference period</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#employment-status-and-earnings-across-jobs">Employment status and earnings across jobs</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#primary-employment-7-day-reference-period">Primary Employment, 7-day reference period</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#secondary-employment-7-day-reference-period">Secondary Employment, 7-day reference period</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#other-employment-7-day-reference-period">Other Employment, 7-day reference period</a></li>
@@ -534,6 +535,16 @@ document.write(`
 <p>The variable is constructed for all unemployed persons (lstatus=2, otherwise missing). If it is specified as continuous in the survey, it records the numbers of months in unemployment. If the variable is categorical it records the upper boundary of the bracket. If the right bracket is open a missing value should be inputted.</p>
 <p>Missing values are allowed for everyone who is not unemployed. Other missing values are also allowed. If the duration of unemployment is not reported as a range, but as continuous variables, the unempldur_l and unempldur_u variables will have the same value. If the high range is open-ended the unempldur_u variable will be missing.</p>
 </section>
+<section id="employment-status-and-earnings-across-jobs">
+<h3>Employment status and earnings across jobs<a class="headerlink" href="#employment-status-and-earnings-across-jobs" title="Permalink to this heading">#</a></h3>
+<p>Apply these rules separately to each job in each reference period.</p>
+<ul class="simple">
+<li><p>Keep reported nonzero wages regardless of employment status, even for a worker classified as a non-paid employee (code <code class="docutils literal notranslate"><span class="pre">2</span></code>). Set a wage of <code class="docutils literal notranslate"><span class="pre">0</span></code> to missing (<code class="docutils literal notranslate"><span class="pre">.</span></code> in Stata). Do not use <code class="docutils literal notranslate"><span class="pre">empstat</span></code> to discard a reported wage.</p></li>
+<li><p>Classify apprentices and interns as paid employees (code <code class="docutils literal notranslate"><span class="pre">1</span></code>) unless the survey explicitly identifies them as unpaid (code <code class="docutils literal notranslate"><span class="pre">2</span></code>). A missing wage does not establish that a job is unpaid.</p></li>
+<li><p>For employers (code <code class="docutils literal notranslate"><span class="pre">3</span></code>) and self-employed workers (code <code class="docutils literal notranslate"><span class="pre">4</span></code>), include net business revenue (after costs but before taxes) or the salary drawn from the business when available. Do not count both.</p></li>
+</ul>
+<p>Include available earnings from each job in the relevant totals, regardless of employment status. If no earnings are available, leave the total missing (<code class="docutils literal notranslate"><span class="pre">.</span></code>), not <code class="docutils literal notranslate"><span class="pre">0</span></code>.</p>
+</section>
 <section id="primary-employment-7-day-reference-period">
 <h3>Primary Employment, 7-day reference period<a class="headerlink" href="#primary-employment-7-day-reference-period" title="Permalink to this heading">#</a></h3>
 <p><strong>empstat</strong></p>
@@ -549,10 +560,11 @@ document.write(`
 <li><p>1 = Paid Employee</p></li>
 </ul>
 <p>Paid employee includes anyone whose basic remuneration is not directly dependent on the revenue of the unit they work for, typically remunerated by wages and salaries but may be paid for piece work or in-kind. The ‘continuous’ criteria used in the ILO definition is not used here as data are often absent and due to country specificity.</p>
+<p>For apprentices and interns, use <code class="docutils literal notranslate"><span class="pre">empstat</span> <span class="pre">=</span> <span class="pre">1</span></code> unless the survey explicitly identifies them as unpaid (<code class="docutils literal notranslate"><span class="pre">empstat</span> <span class="pre">=</span> <span class="pre">2</span></code>).</p>
 <ul class="simple">
 <li><p>2 = Non-Paid Employee</p></li>
 </ul>
-<p>Non-paid employee includes contributing family workers who hold a self-employment job in a market-oriented establishment operated by a related person living in the same households who cannot be regarded as a partner because of their degree of commitment to the operation of the establishment, in terms of working time or other factors, is not at a level comparable to that of the head of the establishment. All apprentices should be mapped as ‘non-paid employee’</p>
+<p>This category includes contributing family workers who work in a market-oriented business run by a relative in the same household but whose involvement does not qualify them as partners.</p>
 <ul class="simple">
 <li><p>3 = Employer</p></li>
 </ul>
@@ -995,15 +1007,15 @@ Table 5 - Overview of coding of industrycat based on different ISIC revisions</p
 <li><p>99 = Other/unspecified</p></li>
 </ul>
 <p><strong>wage_no_compen</strong></p>
-<p>wage_no_compen is a continuous variable that specifies the last wage payment in local currency of any employed individual (lstatus=1) in its primary occupation at the reference period reported in the survey and it is missing otherwise. The wage should come from the main job, in other words, the job that the person dedicated most time in the week preceding the survey. This excludes tips, bonuses, other compensation such as dwellings or clothes, and other payments. The variable is constructed for all persons administered this module in each questionnaire. For this reason, the lower age cutoff (and perhaps upper age cutoff) will vary from country to country.</p>
+<p>wage_no_compen records the last wage payment or business income in local currency for the primary job (the job on which the person spent the most time in the preceding week). Record it when <code class="docutils literal notranslate"><span class="pre">lstatus</span> <span class="pre">==</span> <span class="pre">1</span></code> and leave it missing otherwise. Exclude tips, bonuses, other compensation such as housing or clothing, and other additional payments.</p>
 <p>Notes:</p>
 <ul class="simple">
-<li><p>For all those with self-employment or owners of own businesses, this should be net revenues (net of all costs EXCEPT for tax payments) or the amount of salary taken from the business. Due to the almost complete lack of information on taxes, the wage from main job is NOT net of taxes.</p></li>
-<li><p>By definition, non-paid employees (empstat=2) should have wage=0.</p></li>
+<li><p>For employers and self-employed workers, use net business revenue before taxes or the salary drawn from the business.</p></li>
+<li><p>Set zero values of <code class="docutils literal notranslate"><span class="pre">wage_no_compen</span></code> and <code class="docutils literal notranslate"><span class="pre">wage_total</span></code> to missing (<code class="docutils literal notranslate"><span class="pre">.</span></code>). Keep nonzero amounts even if <code class="docutils literal notranslate"><span class="pre">empstat</span> <span class="pre">==</span> <span class="pre">2</span></code>.</p></li>
 <li><p>The reference period of the wage_no_compen will be recorded in the unitwage variable.</p></li>
 </ul>
 <p><strong>unitwage</strong></p>
-<p>unitwage is a categorical variable that specifies the time reference for the wage_no_compen variable. It specifies the time unit measurement for the wages of any individual (lstatus=1 &amp; empstat=1) and it is missing otherwise. Acceptable values include:</p>
+<p>unitwage records the payment period for wage_no_compen. Use the same job and eligibility criteria as for wage_no_compen and leave it missing otherwise. Acceptable values include:</p>
 <ul class="simple">
 <li><p>1 = Daily</p></li>
 <li><p>2 = Weekly</p></li>
@@ -1028,7 +1040,7 @@ Table 5 - Overview of coding of industrycat based on different ISIC revisions</p
 <p><strong>wmonths</strong></p>
 <p>wmonths is a continuous variable that specifies the number of months worked in the last 12 months for the main job of any individual with a job (lstatus=1) and is missing otherwise. The main job is defined as that occupation that the person dedicated more time to over the past week. The variable is constructed for all persons administered this module in each questionnaire.</p>
 <p><strong>wage_total</strong></p>
-<p>wage_total is a continuous variable that specifies the annualized wage payment (regular wage plus bonuses, in-kind, compensation, etc.) for the primary occupation in local currency of any individual (lstatus=1 &amp; empstat=1) and is missing otherwise. The wage should come from the main job, in other words, the job that the person dedicated most time in the week preceding the survey. This wage includes tips, compensations such as bonuses, dwellings or clothes, and other payments. wage_total should be equal to wage_no_compen in case there are no bonuses, tips etc. offered as part of the job. The variable is constructed for all persons administered this module in each questionnaire. The annualization of the wage_total should consider the number of months/weeks the persons have been working and receiving this income. Harmonizer should not assume the person has been working the whole year. Box 4 shows the creation of wage_total when there are no bonuses nor other compensations.</p>
+<p>wage_total records annualized earnings in local currency for the same primary job and under the same eligibility criteria as wage_no_compen. Leave it missing otherwise. Include tips, bonuses, in-kind compensation such as housing or clothing, and other payments. Annualize earnings using the months or weeks the person worked and received this income. Do not assume the person worked the whole year. Box 4 shows how to annualize wage_no_compen when there is no additional compensation.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Box</span> <span class="mi">4</span> <span class="o">-</span> <span class="n">Example</span> <span class="n">of</span> <span class="n">wage_total</span> <span class="n">creation</span>
 <span class="n">gen</span> <span class="n">double</span> <span class="n">wage_total</span><span class="o">=.</span>
 <span class="n">replace</span> <span class="n">wage_total</span><span class="o">=</span><span class="p">(</span><span class="n">wage_no_compen</span><span class="o">*</span><span class="mi">5</span><span class="o">*</span><span class="mf">4.3</span><span class="p">)</span><span class="o">*</span><span class="n">wmonths</span>	<span class="k">if</span> <span class="n">unitwage</span><span class="o">==</span><span class="mi">1</span>
@@ -1043,6 +1055,7 @@ Table 5 - Overview of coding of industrycat based on different ISIC revisions</p
 <span class="n">replace</span> <span class="n">wage_total</span><span class="o">=</span><span class="p">(</span><span class="n">wage_no_compen</span><span class="p">)</span><span class="o">/</span><span class="mi">6</span><span class="o">*</span><span class="n">wmonths</span>	<span class="k">if</span> <span class="n">unitwage</span><span class="o">==</span><span class="mi">7</span> <span class="o">//</span><span class="n">Wage</span> <span class="ow">in</span> <span class="n">every</span> <span class="n">six</span> <span class="n">months</span> <span class="n">unit</span> 
 <span class="n">replace</span> <span class="n">wage_total</span><span class="o">=</span> <span class="n">wage_no_compen</span><span class="o">/</span><span class="mi">12</span><span class="o">*</span><span class="n">wmonths</span>	<span class="k">if</span> <span class="n">unitwage</span><span class="o">==</span><span class="mi">8</span> <span class="o">//</span><span class="n">Wage</span> <span class="ow">in</span> <span class="n">annual</span> <span class="n">unit</span>
 <span class="n">replace</span> <span class="n">wage_total</span><span class="o">=</span><span class="p">(</span><span class="n">wage_no_compen</span><span class="o">*</span><span class="n">whours</span><span class="o">*</span><span class="mf">4.3</span><span class="p">)</span><span class="o">*</span><span class="n">wmonths</span> <span class="k">if</span> <span class="n">unitwage</span><span class="o">==</span><span class="mi">9</span> <span class="o">//</span><span class="n">Wage</span> <span class="ow">in</span> <span class="n">hourly</span> <span class="n">unit</span>
+<span class="n">replace</span> <span class="n">wage_total</span> <span class="o">=</span> <span class="o">.</span> <span class="k">if</span> <span class="n">wage_total</span> <span class="o">==</span> <span class="mi">0</span>
 </pre></div>
 </div>
 <p>Note: Use gross wages when available and net wages only when gross wages are not available. This is done to make it easy to compare earnings in formal and informal sectors.</p>
@@ -1089,10 +1102,11 @@ Table 5 - Overview of coding of industrycat based on different ISIC revisions</p
 <li><p>1 = Paid Employee</p></li>
 </ul>
 <p>Paid employee includes anyone whose basic remuneration is not directly dependent on the revenue of the unit they work for, typically remunerated by wages and salaries but may be paid for piece work or in-kind. The ‘continuous’ criteria used in the ILO definition is not used here as data are often absent and due to country specificity.</p>
+<p>For apprentices and interns, use <code class="docutils literal notranslate"><span class="pre">empstat_2</span> <span class="pre">=</span> <span class="pre">1</span></code> unless the survey explicitly identifies them as unpaid (<code class="docutils literal notranslate"><span class="pre">empstat_2</span> <span class="pre">=</span> <span class="pre">2</span></code>).</p>
 <ul class="simple">
 <li><p>2 = Non-Paid Employee</p></li>
 </ul>
-<p>Non-paid employee includes contributing family workers who hold a self-employment job in a market-oriented establishment operated by a related person living in the same households who cannot be regarded as a partner because of their degree of commitment to the operation of the establishment, in terms of working time or other factors, is not at a level comparable to that of the head of the establishment. All apprentices should be mapped as non-paid employee.</p>
+<p>This category includes contributing family workers who work in a market-oriented business run by a relative in the same household but whose involvement does not qualify them as partners.</p>
 <ul class="simple">
 <li><p>3 = Employer</p></li>
 </ul>
@@ -1191,16 +1205,16 @@ Table 5 - Overview of coding of industrycat based on different ISIC revisions</p
 <li><p>99 = Other/unspecified</p></li>
 </ul>
 <p><strong>wage_no_compen_2</strong></p>
-<p>wage_no_compen_2 is a continuous variable that specifies the last wage payment in local currency of any individual (lstatus=1 &amp; empstat=1) in its secondary occupation and is missing otherwise. The wage should come from the second job, in other words, the job that the person dedicated the second most amount of time in the week preceding the survey. This excludes tips, bonuses, other compensation such as dwellings or clothes, and other payments. The variable is constructed for all persons administered this module in each questionnaire. For this reason, the lower age cutoff (and perhaps upper age cutoff) will vary from country to country.</p>
+<p>wage_no_compen_2 records the last wage payment or business income in local currency for the secondary job (the job on which the person spent the second most time in the preceding week). Record it when <code class="docutils literal notranslate"><span class="pre">lstatus</span> <span class="pre">==</span> <span class="pre">1</span></code> and leave it missing otherwise. Exclude tips, bonuses, other compensation such as housing or clothing, and other additional payments.</p>
 <p>Notes:</p>
 <ul class="simple">
-<li><p>For all those with self-employment or owners of own businesses, this should be net revenues (net of all costs EXCEPT for tax payments) or the amount of salary taken from the business. Due to the almost complete lack of information on taxes, the wage from main job is NOT net of taxes.</p></li>
-<li><p>By definition, non-paid employees (empstat_2=2) should have wage=0.</p></li>
+<li><p>For employers and self-employed workers, use net business revenue before taxes or the salary drawn from the business.</p></li>
+<li><p>Set zero values of <code class="docutils literal notranslate"><span class="pre">wage_no_compen_2</span></code> and <code class="docutils literal notranslate"><span class="pre">wage_total_2</span></code> to missing (<code class="docutils literal notranslate"><span class="pre">.</span></code>). Keep nonzero amounts even if <code class="docutils literal notranslate"><span class="pre">empstat_2</span> <span class="pre">==</span> <span class="pre">2</span></code>.</p></li>
 <li><p>The reference period of the wage_no_compen_2 will be recorded in the unitwage_2 variable.</p></li>
 <li><p>Use gross wages when available and net wages only when gross wages are not available. This is done to make it easy to compare earnings in formal and informal sectors.</p></li>
 </ul>
 <p><strong>unitwage_2</strong></p>
-<p>unitwage_2 is a categorical variable that specifies the time reference for the wage_no_compen_2 variable. It specifies the time unit measurement for the wages for the secondary job of any individual (lstatus=1 &amp; empstat=1) and is missing otherwise.</p>
+<p>unitwage_2 records the payment period for wage_no_compen_2. Use the same job and eligibility criteria as for wage_no_compen_2 and leave it missing otherwise.</p>
 <p>Ten categories after harmonization:</p>
 <ul class="simple">
 <li><p>1 = Daily</p></li>
@@ -1227,7 +1241,7 @@ Table 5 - Overview of coding of industrycat based on different ISIC revisions</p
 <p><strong>wmonths_2</strong></p>
 <p>wmonths_2 is a continuous variable that specifies the number of months worked in the last 12 months for the secondary job of any individual with a job (lstatus=1) and is missing otherwise. The secondary job is defined as that occupation in which the person dedicated less time than the primary job over the past week. The variable is constructed for all persons administered this module in each questionnaire.</p>
 <p><strong>wage_total_2</strong></p>
-<p>wage_total_2 is a continuous variable that specifies the annualized wage payment (regular wage plus bonuses, in-kind, compensation, etc.) in local currency of any individual (lstatus=1 &amp; empstat=1) in its secondary occupation and is missing otherwise. The wage should come from the secondary job, in other words, the job that the person dedicated the second most amount of time in the week preceding the survey. This wage includes tips, compensations such as bonuses, dwellings or clothes, and other payments. wage_total_2 should be equal to wage_no_compen_2 in case there are no bonuses, tips etc. offered as part of the job. The variable is constructed for all persons administered this module in each questionnaire. For this reason, the lower age cutoff (and perhaps upper age cutoff) will vary from country to country.</p>
+<p>wage_total_2 records annualized earnings in local currency for the same secondary job and under the same eligibility criteria as wage_no_compen_2. Leave it missing otherwise. Include tips, bonuses, in-kind compensation such as housing or clothing, and other payments. If there is no additional compensation, use the annualized value of wage_no_compen_2.</p>
 <p>Notes:</p>
 <ul class="simple">
 <li><p>The annualization of the wage_total_2 should consider the number of months/weeks the persons have been working and receiving this income. Harmonizer should not assume the person has been working the whole year.</p></li>
@@ -1321,7 +1335,7 @@ Table 5 - Overview of coding of industrycat based on different ISIC revisions</p
 <section id="primary-employment-12-month-reference-period">
 <h3>Primary Employment, 12-month reference period<a class="headerlink" href="#primary-employment-12-month-reference-period" title="Permalink to this heading">#</a></h3>
 <p><strong>empstat_year</strong></p>
-<p>empstat is a categorical variable that specifies the main employment status in the last 12 months of any individual with a job (lstatus_year =1) and is missing otherwise. The variable is constructed for all individuals. For this reason, the lower age cutoff (and perhaps upper age cutoff) at which information is collected will vary from country to country.</p>
+<p>empstat_year is a categorical variable that specifies the main employment status in the last 12 months of any individual with a job (lstatus_year =1) and is missing otherwise. The variable is constructed for all individuals. For this reason, the lower age cutoff (and perhaps upper age cutoff) at which information is collected will vary from country to country.</p>
 <p>The definitions are taken from the International Labor Organization’s Classification of Status in Employment with some revisions to take into account the data available. Five categories after harmonization:</p>
 <ul class="simple">
 <li><p>1 = Paid Employee</p></li>
@@ -1332,10 +1346,11 @@ Table 5 - Overview of coding of industrycat based on different ISIC revisions</p
 <li><p>1 = Paid Employee</p></li>
 </ul>
 <p>Paid employee includes anyone whose basic remuneration is not directly dependent on the revenue of the unit they work for, typically remunerated by wages and salaries but may be paid for piece work or in-kind. The ‘continuous’ criteria used in the ILO definition is not used here as data are often absent and due to country specificity.</p>
+<p>For apprentices and interns, use <code class="docutils literal notranslate"><span class="pre">empstat_year</span> <span class="pre">=</span> <span class="pre">1</span></code> unless the survey explicitly identifies them as unpaid (<code class="docutils literal notranslate"><span class="pre">empstat_year</span> <span class="pre">=</span> <span class="pre">2</span></code>).</p>
 <ul class="simple">
 <li><p>2 = Non-Paid Employee</p></li>
 </ul>
-<p>Non-paid employee includes contributing family workers who hold a self-employment job in a market-oriented establishment operated by a related person living in the same households who cannot be regarded as a partner because of their degree of commitment to the operation of the establishment, in terms of working time or other factors, is not at a level comparable to that of the head of the establishment. All apprentices should be mapped as ‘non-paid employee’.</p>
+<p>This category includes contributing family workers who work in a market-oriented business run by a relative in the same household but whose involvement does not qualify them as partners.</p>
 <ul class="simple">
 <li><p>3 = Employer</p></li>
 </ul>
@@ -1435,16 +1450,16 @@ Table 5 - Overview of coding of industrycat based on different ISIC revisions</p
 <li><p>99 = Other/unspecified</p></li>
 </ul>
 <p><strong>wage_no_compen_year</strong></p>
-<p>wage_no_compen_year is a continuous variable that specifies the last wage payment in local currency of any individual (lstatus_year =1 &amp; empstat_year =1) in its primary occupation at the reference period reported in the survey and it is missing otherwise. The wage should come from the main job, in other words, the job that the person dedicated most time in the 12 months preceding the survey. This excludes tips, bonuses, other compensation such as dwellings or clothes, and other payments. The variable is constructed for all persons administered this module in each questionnaire. For this reason, the lower age cutoff (and perhaps upper age cutoff) will vary from country to country.</p>
+<p>wage_no_compen_year records the last wage payment or business income in local currency for the primary job (the job on which the person spent the most time in the preceding 12 months). Record it when <code class="docutils literal notranslate"><span class="pre">lstatus_year</span> <span class="pre">==</span> <span class="pre">1</span></code> and leave it missing otherwise. Exclude tips, bonuses, other compensation such as housing or clothing, and other additional payments.</p>
 <p>Notes:</p>
 <ul class="simple">
-<li><p>For all those with self-employment or owners of own businesses, this should be net revenues (net of all costs EXCEPT for tax payments) or the amount of salary taken from the business. Due to the almost complete lack of information on taxes, the wage from main job is NOT net of taxes.</p></li>
-<li><p>By definition, non-paid employees (empstat_year=2) should have wage=0.</p></li>
+<li><p>For employers and self-employed workers, use net business revenue before taxes or the salary drawn from the business.</p></li>
+<li><p>Set zero values of <code class="docutils literal notranslate"><span class="pre">wage_no_compen_year</span></code> and <code class="docutils literal notranslate"><span class="pre">wage_total_year</span></code> to missing (<code class="docutils literal notranslate"><span class="pre">.</span></code>). Keep nonzero amounts even if <code class="docutils literal notranslate"><span class="pre">empstat_year</span> <span class="pre">==</span> <span class="pre">2</span></code>.</p></li>
 <li><p>The reference period of the wage_no_compen_year will be recorded in the unitwage_year variable.</p></li>
 <li><p>Use gross wages when available and net wages only when gross wages are not available. This is done to make it easy to compare earnings in formal and informal sectors.</p></li>
 </ul>
 <p><strong>unitwage_year</strong></p>
-<p>unitwage_year is a categorical variable that specifies the time reference for the wage_no_compen_year variable. It specifies the time unit measurement for the wages of any individual (lstatus_year =1 &amp; empstat_year =1) and it is missing otherwise. Acceptable values include:</p>
+<p>unitwage_year records the payment period for wage_no_compen_year. Use the same job and eligibility criteria as for wage_no_compen_year and leave it missing otherwise. Acceptable values include:</p>
 <ul class="simple">
 <li><p>1 = Daily</p></li>
 <li><p>2 = Weekly</p></li>
@@ -1468,7 +1483,7 @@ Table 5 - Overview of coding of industrycat based on different ISIC revisions</p
 <p><strong>wmonths_year</strong></p>
 <p>wmonths_year is a continuous variable that specifies the number of months worked in the last 12 months for the main job of any individual with a job (lstatus_year =1) and is missing otherwise. The main job is defined as that occupation that the person dedicated more time to over the past 12 months. The variable is constructed for all persons administered this module in each questionnaire.</p>
 <p><strong>wage_total_year</strong></p>
-<p>wage_total_year is a continuous variable that specifies the annualized wage payment (regular wage plus bonuses, in-kind, compensation, etc.) for the primary occupation in local currency of any individual (lstatus_year =1 &amp; empstat_year =1) and is missing otherwise. The wage should come from the main job, in other words, the job that the person dedicated most time in the year preceding the survey. This wage includes tips, compensations such as bonuses, dwellings or clothes, and other payments. wage_total_year should be equal to wage_no_compen_year in case there are no bonuses, tips etc. offered as part of the job. The variable is constructed for all persons administered this module in each questionnaire. The annualization of the wage_total_year should consider the number of months/weeks the persons have been working and receiving this income. Harmonizer should not assume the person has been working the whole year.</p>
+<p>wage_total_year records annualized earnings in local currency for the same primary job and under the same eligibility criteria as wage_no_compen_year. Leave it missing otherwise. Include tips, bonuses, in-kind compensation such as housing or clothing, and other payments. If there is no additional compensation, use the annualized value of wage_no_compen_year. Use the months or weeks the person worked and received this income. Do not assume the person worked the whole year.</p>
 <p>For an example on how to annualize wage see 5.2.2 Primary Employment last 7-days variable wage_total (Example: Creation of wage_total when there are no bonuses nor other compensations).</p>
 <p><strong>contract_year</strong></p>
 <p>contract_year is a dummy variable that classifies the contract status (yes/no) of any individual with a job (lstatus_year =1) and is missing otherwise. It indicates whether a person has a signed (formal) contract, regardless of duration. The variable is constructed for all persons administered this module in each questionnaire. Two categories after harmonization:</p>
@@ -1513,10 +1528,11 @@ Table 5 - Overview of coding of industrycat based on different ISIC revisions</p
 <li><p>1 = Paid Employee</p></li>
 </ul>
 <p>Paid employee includes anyone whose basic remuneration is not directly dependent on the revenue of the unit they work for, typically remunerated by wages and salaries but may be paid for piece work or in-kind. The ‘continuous’ criteria used in the ILO definition is not used here as data are often absent and due to country specificity.</p>
+<p>For apprentices and interns, use <code class="docutils literal notranslate"><span class="pre">empstat_2_year</span> <span class="pre">=</span> <span class="pre">1</span></code> unless the survey explicitly identifies them as unpaid (<code class="docutils literal notranslate"><span class="pre">empstat_2_year</span> <span class="pre">=</span> <span class="pre">2</span></code>).</p>
 <ul class="simple">
 <li><p>2 = Non-Paid Employee</p></li>
 </ul>
-<p>Non-paid employee includes contributing family workers who hold a self-employment job in a market-oriented establishment operated by a related person living in the same households who cannot be regarded as a partner because of their degree of commitment to the operation of the establishment, in terms of working time or other factors, is not at a level comparable to that of the head of the establishment. All apprentices should be mapped as non-paid employee.</p>
+<p>This category includes contributing family workers who work in a market-oriented business run by a relative in the same household but whose involvement does not qualify them as partners.</p>
 <ul class="simple">
 <li><p>3 = Employer</p></li>
 </ul>
@@ -1615,16 +1631,16 @@ Table 5 - Overview of coding of industrycat based on different ISIC revisions</p
 <li><p>99 = Other/unspecified</p></li>
 </ul>
 <p><strong>wage_no_compen_2_year</strong></p>
-<p>wage_no_compen_2_year is a continuous variable that specifies the last wage payment in local currency of any individual (lstatus_year =1 &amp; empstat_year =1) in its secondary occupation and is missing otherwise. The wage should come from the second job, in other words, the job that the person dedicated the second most amount of time in the week preceding the survey. This excludes tips, bonuses, other compensation such as dwellings or clothes, and other payments. The variable is constructed for all persons administered this module in each questionnaire. For this reason, the lower age cutoff (and perhaps upper age cutoff) will vary from country to country.</p>
+<p>wage_no_compen_2_year records the last wage payment or business income in local currency for the secondary job (the job on which the person spent the second most time in the preceding 12 months). Record it when <code class="docutils literal notranslate"><span class="pre">lstatus_year</span> <span class="pre">==</span> <span class="pre">1</span></code> and leave it missing otherwise. Exclude tips, bonuses, other compensation such as housing or clothing, and other additional payments.</p>
 <p>Notes:</p>
 <ul class="simple">
-<li><p>For all those with self-employment or owners of own businesses, this should be net revenues (net of all costs EXCEPT for tax payments) or the amount of salary taken from the business. Due to the almost complete lack of information on taxes, the wage from main job is NOT net of taxes.</p></li>
-<li><p>By definition, non-paid employees (empstat_year_2 =2) should have wage=0.</p></li>
-<li><p>The reference period of the wage_no_compen_year_2 will be recorded in the unitwage_2_year variable.</p></li>
+<li><p>For employers and self-employed workers, use net business revenue before taxes or the salary drawn from the business.</p></li>
+<li><p>Set zero values of <code class="docutils literal notranslate"><span class="pre">wage_no_compen_2_year</span></code> and <code class="docutils literal notranslate"><span class="pre">wage_total_2_year</span></code> to missing (<code class="docutils literal notranslate"><span class="pre">.</span></code>). Keep nonzero amounts even if <code class="docutils literal notranslate"><span class="pre">empstat_2_year</span> <span class="pre">==</span> <span class="pre">2</span></code>.</p></li>
+<li><p>The reference period of wage_no_compen_2_year will be recorded in the unitwage_2_year variable.</p></li>
 <li><p>Use gross wages when available and net wages only when gross wages are not available. This is done to make it easy to compare earnings in formal and informal sectors.</p></li>
 </ul>
 <p><strong>unitwage_2_year</strong></p>
-<p>unitwage_2_year is a categorical variable that specifies the time reference for the wage_no_compen_2_year variable. It specifies the time unit measurement for the wages for the secondary job of any individual (lstatus_year =1 &amp; empstat_year =1) and is missing otherwise.</p>
+<p>unitwage_2_year records the payment period for wage_no_compen_2_year. Use the same job and eligibility criteria as for wage_no_compen_2_year and leave it missing otherwise.</p>
 <p>Ten categories after harmonization:</p>
 <ul class="simple">
 <li><p>1 = Daily</p></li>
@@ -1649,7 +1665,7 @@ Table 5 - Overview of coding of industrycat based on different ISIC revisions</p
 <p><strong>wmonths_2_year</strong></p>
 <p>wmonths_2_year is a continuous variable that specifies the number of months worked in the last 12 months for the secondary job of any individual with a job (lstatus_year =1) and is missing otherwise. The secondary job is defined as that occupation in which the person dedicated less time than the primary job over the past year. The variable is constructed for all persons administered this module in each questionnaire.</p>
 <p><strong>wage_total_2_year</strong></p>
-<p>wage_total_2_year is a continuous variable that specifies the annualized wage payment (regular wage plus bonuses, in-kind, compensation, etc.) in local currency of any individual (lstatus_year =1 &amp; empstat_year =1) in its secondary occupation and is missing otherwise. The wage should come from the secondary job, in other words, the job that the person dedicated the second most amount of time in the year preceding the survey. This wage includes tips, compensations such as bonuses, dwellings or clothes, and other payments. wage_total_2_year should be equal to wage_no_compen_2_year in case there are no bonuses, tips etc. offered as part of the job. The variable is constructed for all persons administered this module in each questionnaire. For this reason, the lower age cutoff (and perhaps upper age cutoff) will vary from country to country.</p>
+<p>wage_total_2_year records annualized earnings in local currency for the same secondary job and under the same eligibility criteria as wage_no_compen_2_year. Leave it missing otherwise. Include tips, bonuses, in-kind compensation such as housing or clothing, and other payments. If there is no additional compensation, use the annualized value of wage_no_compen_2_year.</p>
 <p>Notes:</p>
 <ul class="simple">
 <li><p>The annualization of the wage_total_2_year should consider the number of months/weeks the persons have been working and receiving this income. Harmonizer should not assume the person has been working the whole year.</p></li>
@@ -2455,6 +2471,7 @@ Labor status during last 12 months only reflects if the person has worked during
     <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#variables">Variables</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#labour-status-7-day-reference-period">Labour status, 7-day reference period</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#employment-status-and-earnings-across-jobs">Employment status and earnings across jobs</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#primary-employment-7-day-reference-period">Primary Employment, 7-day reference period</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#secondary-employment-7-day-reference-period">Secondary Employment, 7-day reference period</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#other-employment-7-day-reference-period">Other Employment, 7-day reference period</a></li>
@@ -2494,7 +2511,7 @@ By World Bank Jobs Group
   
   <div class="footer-item">
     <p class="last-updated">
-  Last updated on Dec 17, 2026.
+  Last updated on Dec 18, 2026.
   <br/>
 </p>
   </div>

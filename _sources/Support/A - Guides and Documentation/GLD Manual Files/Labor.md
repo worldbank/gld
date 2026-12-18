@@ -115,6 +115,16 @@ The variable is constructed for all unemployed persons (lstatus=2, otherwise mis
 
 Missing values are allowed for everyone who is not unemployed. Other missing values are also allowed. If the duration of unemployment is not reported as a range, but as continuous variables, the unempldur_l and unempldur_u variables will have the same value. If the high range is open-ended the unempldur_u variable will be missing.
 
+### Employment status and earnings across jobs
+
+Apply these rules separately to each job in each reference period.
+
+- Keep reported nonzero wages regardless of employment status, even for a worker classified as a non-paid employee (code `2`). Set a wage of `0` to missing (`.` in Stata). Do not use `empstat` to discard a reported wage.
+- Classify apprentices and interns as paid employees (code `1`) unless the survey explicitly identifies them as unpaid (code `2`). A missing wage does not establish that a job is unpaid.
+- For employers (code `3`) and self-employed workers (code `4`), include net business revenue (after costs but before taxes) or the salary drawn from the business when available. Do not count both.
+
+Include available earnings from each job in the relevant totals, regardless of employment status. If no earnings are available, leave the total missing (`.`), not `0`.
+
 ### Primary Employment, 7-day reference period
 
 **empstat**
@@ -135,9 +145,11 @@ Five categories after harmonization:
 
 Paid employee includes anyone whose basic remuneration is not directly dependent on the revenue of the unit they work for, typically remunerated by wages and salaries but may be paid for piece work or in-kind. The ‘continuous’ criteria used in the ILO definition is not used here as data are often absent and due to country specificity.
 
+For apprentices and interns, use `empstat = 1` unless the survey explicitly identifies them as unpaid (`empstat = 2`).
+
 - 2 = Non-Paid Employee
 
-Non-paid employee includes contributing family workers who hold a self-employment job in a market-oriented establishment operated by a related person living in the same households who cannot be regarded as a partner because of their degree of commitment to the operation of the establishment, in terms of working time or other factors, is not at a level comparable to that of the head of the establishment. All apprentices should be mapped as ‘non-paid employee’
+This category includes contributing family workers who work in a market-oriented business run by a relative in the same household but whose involvement does not qualify them as partners.
 
 - 3 = Employer
 
@@ -382,17 +394,17 @@ Eleven categories after harmonization:
 
 **wage_no_compen**
 
-wage_no_compen is a continuous variable that specifies the last wage payment in local currency of any employed individual (lstatus=1) in its primary occupation at the reference period reported in the survey and it is missing otherwise. The wage should come from the main job, in other words, the job that the person dedicated most time in the week preceding the survey. This excludes tips, bonuses, other compensation such as dwellings or clothes, and other payments. The variable is constructed for all persons administered this module in each questionnaire. For this reason, the lower age cutoff (and perhaps upper age cutoff) will vary from country to country. 
+wage_no_compen records the last wage payment or business income in local currency for the primary job (the job on which the person spent the most time in the preceding week). Record it when `lstatus == 1` and leave it missing otherwise. Exclude tips, bonuses, other compensation such as housing or clothing, and other additional payments.
 
 Notes:
 
-- For all those with self-employment or owners of own businesses, this should be net revenues (net of all costs EXCEPT for tax payments) or the amount of salary taken from the business. Due to the almost complete lack of information on taxes, the wage from main job is NOT net of taxes.
-- By definition, non-paid employees (empstat=2) should have wage=0.
+- For employers and self-employed workers, use net business revenue before taxes or the salary drawn from the business.
+- Set zero values of `wage_no_compen` and `wage_total` to missing (`.`). Keep nonzero amounts even if `empstat == 2`.
 - The reference period of the wage_no_compen will be recorded in the unitwage variable.
 
 **unitwage**
 
-unitwage is a categorical variable that specifies the time reference for the wage_no_compen variable. It specifies the time unit measurement for the wages of any individual (lstatus=1 & empstat=1) and it is missing otherwise. Acceptable values include:
+unitwage records the payment period for wage_no_compen. Use the same job and eligibility criteria as for wage_no_compen and leave it missing otherwise. Acceptable values include:
 
 - 1 = Daily
 - 2 = Weekly
@@ -422,7 +434,7 @@ wmonths is a continuous variable that specifies the number of months worked in t
 
 **wage_total**
 
-wage_total is a continuous variable that specifies the annualized wage payment (regular wage plus bonuses, in-kind, compensation, etc.) for the primary occupation in local currency of any individual (lstatus=1 & empstat=1) and is missing otherwise. The wage should come from the main job, in other words, the job that the person dedicated most time in the week preceding the survey. This wage includes tips, compensations such as bonuses, dwellings or clothes, and other payments. wage_total should be equal to wage_no_compen in case there are no bonuses, tips etc. offered as part of the job. The variable is constructed for all persons administered this module in each questionnaire. The annualization of the wage_total should consider the number of months/weeks the persons have been working and receiving this income. Harmonizer should not assume the person has been working the whole year. Box 4 shows the creation of wage_total when there are no bonuses nor other compensations.
+wage_total records annualized earnings in local currency for the same primary job and under the same eligibility criteria as wage_no_compen. Leave it missing otherwise. Include tips, bonuses, in-kind compensation such as housing or clothing, and other payments. Annualize earnings using the months or weeks the person worked and received this income. Do not assume the person worked the whole year. Box 4 shows how to annualize wage_no_compen when there is no additional compensation.
 
 ```
 Box 4 - Example of wage_total creation
@@ -439,6 +451,7 @@ replace wage_total=( wage_no_compen)/3*wmonths	if unitwage==6
 replace wage_total=(wage_no_compen)/6*wmonths	if unitwage==7 //Wage in every six months unit 
 replace wage_total= wage_no_compen/12*wmonths	if unitwage==8 //Wage in annual unit
 replace wage_total=(wage_no_compen*whours*4.3)*wmonths if unitwage==9 //Wage in hourly unit
+replace wage_total = . if wage_total == 0
 ```
 
 Note: Use gross wages when available and net wages only when gross wages are not available. This is done to make it easy to compare earnings in formal and informal sectors.
@@ -496,9 +509,11 @@ The definitions are taken from the International Labor Organization’s Classifi
 
 Paid employee includes anyone whose basic remuneration is not directly dependent on the revenue of the unit they work for, typically remunerated by wages and salaries but may be paid for piece work or in-kind. The ‘continuous’ criteria used in the ILO definition is not used here as data are often absent and due to country specificity.
 
+For apprentices and interns, use `empstat_2 = 1` unless the survey explicitly identifies them as unpaid (`empstat_2 = 2`).
+
 - 2 = Non-Paid Employee
 
-Non-paid employee includes contributing family workers who hold a self-employment job in a market-oriented establishment operated by a related person living in the same households who cannot be regarded as a partner because of their degree of commitment to the operation of the establishment, in terms of working time or other factors, is not at a level comparable to that of the head of the establishment. All apprentices should be mapped as non-paid employee.
+This category includes contributing family workers who work in a market-oriented business run by a relative in the same household but whose involvement does not qualify them as partners.
 
 - 3 = Employer
 
@@ -625,18 +640,18 @@ Eleven categories after harmonization:
 
 **wage_no_compen_2**
 
-wage_no_compen_2 is a continuous variable that specifies the last wage payment in local currency of any individual (lstatus=1 & empstat=1) in its secondary occupation and is missing otherwise. The wage should come from the second job, in other words, the job that the person dedicated the second most amount of time in the week preceding the survey. This excludes tips, bonuses, other compensation such as dwellings or clothes, and other payments. The variable is constructed for all persons administered this module in each questionnaire. For this reason, the lower age cutoff (and perhaps upper age cutoff) will vary from country to country. 
+wage_no_compen_2 records the last wage payment or business income in local currency for the secondary job (the job on which the person spent the second most time in the preceding week). Record it when `lstatus == 1` and leave it missing otherwise. Exclude tips, bonuses, other compensation such as housing or clothing, and other additional payments.
 
 Notes:
 
-- For all those with self-employment or owners of own businesses, this should be net revenues (net of all costs EXCEPT for tax payments) or the amount of salary taken from the business. Due to the almost complete lack of information on taxes, the wage from main job is NOT net of taxes.
-- By definition, non-paid employees (empstat_2=2) should have wage=0.
+- For employers and self-employed workers, use net business revenue before taxes or the salary drawn from the business.
+- Set zero values of `wage_no_compen_2` and `wage_total_2` to missing (`.`). Keep nonzero amounts even if `empstat_2 == 2`.
 - The reference period of the wage_no_compen_2 will be recorded in the unitwage_2 variable.
 - Use gross wages when available and net wages only when gross wages are not available. This is done to make it easy to compare earnings in formal and informal sectors.
 
 **unitwage_2**
 
-unitwage_2 is a categorical variable that specifies the time reference for the wage_no_compen_2 variable. It specifies the time unit measurement for the wages for the secondary job of any individual (lstatus=1 & empstat=1) and is missing otherwise.
+unitwage_2 records the payment period for wage_no_compen_2. Use the same job and eligibility criteria as for wage_no_compen_2 and leave it missing otherwise.
 
 Ten categories after harmonization:
 
@@ -670,7 +685,7 @@ wmonths_2 is a continuous variable that specifies the number of months worked in
 
 **wage_total_2**
 
-wage_total_2 is a continuous variable that specifies the annualized wage payment (regular wage plus bonuses, in-kind, compensation, etc.) in local currency of any individual (lstatus=1 & empstat=1) in its secondary occupation and is missing otherwise. The wage should come from the secondary job, in other words, the job that the person dedicated the second most amount of time in the week preceding the survey. This wage includes tips, compensations such as bonuses, dwellings or clothes, and other payments. wage_total_2 should be equal to wage_no_compen_2 in case there are no bonuses, tips etc. offered as part of the job. The variable is constructed for all persons administered this module in each questionnaire. For this reason, the lower age cutoff (and perhaps upper age cutoff) will vary from country to country. 
+wage_total_2 records annualized earnings in local currency for the same secondary job and under the same eligibility criteria as wage_no_compen_2. Leave it missing otherwise. Include tips, bonuses, in-kind compensation such as housing or clothing, and other payments. If there is no additional compensation, use the annualized value of wage_no_compen_2.
 
 Notes:
 
@@ -801,7 +816,7 @@ Missing values are allowed for everyone who is not unemployed. Other missing val
 
 **empstat_year**
 
-empstat is a categorical variable that specifies the main employment status in the last 12 months of any individual with a job (lstatus_year =1) and is missing otherwise. The variable is constructed for all individuals. For this reason, the lower age cutoff (and perhaps upper age cutoff) at which information is collected will vary from country to country.
+empstat_year is a categorical variable that specifies the main employment status in the last 12 months of any individual with a job (lstatus_year =1) and is missing otherwise. The variable is constructed for all individuals. For this reason, the lower age cutoff (and perhaps upper age cutoff) at which information is collected will vary from country to country.
 
 The definitions are taken from the International Labor Organization’s Classification of Status in Employment with some revisions to take into account the data available. Five categories after harmonization:
 
@@ -815,9 +830,11 @@ The definitions are taken from the International Labor Organization’s Classifi
 
 Paid employee includes anyone whose basic remuneration is not directly dependent on the revenue of the unit they work for, typically remunerated by wages and salaries but may be paid for piece work or in-kind. The ‘continuous’ criteria used in the ILO definition is not used here as data are often absent and due to country specificity.
 
+For apprentices and interns, use `empstat_year = 1` unless the survey explicitly identifies them as unpaid (`empstat_year = 2`).
+
 - 2 = Non-Paid Employee
 
-Non-paid employee includes contributing family workers who hold a self-employment job in a market-oriented establishment operated by a related person living in the same households who cannot be regarded as a partner because of their degree of commitment to the operation of the establishment, in terms of working time or other factors, is not at a level comparable to that of the head of the establishment. All apprentices should be mapped as ‘non-paid employee’.
+This category includes contributing family workers who work in a market-oriented business run by a relative in the same household but whose involvement does not qualify them as partners.
 
 - 3 = Employer
 
@@ -945,18 +962,18 @@ Eleven categories after harmonization:
 
 **wage_no_compen_year**
 
-wage_no_compen_year is a continuous variable that specifies the last wage payment in local currency of any individual (lstatus_year =1 & empstat_year =1) in its primary occupation at the reference period reported in the survey and it is missing otherwise. The wage should come from the main job, in other words, the job that the person dedicated most time in the 12 months preceding the survey. This excludes tips, bonuses, other compensation such as dwellings or clothes, and other payments. The variable is constructed for all persons administered this module in each questionnaire. For this reason, the lower age cutoff (and perhaps upper age cutoff) will vary from country to country. 
+wage_no_compen_year records the last wage payment or business income in local currency for the primary job (the job on which the person spent the most time in the preceding 12 months). Record it when `lstatus_year == 1` and leave it missing otherwise. Exclude tips, bonuses, other compensation such as housing or clothing, and other additional payments.
 
 Notes:
 
-- For all those with self-employment or owners of own businesses, this should be net revenues (net of all costs EXCEPT for tax payments) or the amount of salary taken from the business. Due to the almost complete lack of information on taxes, the wage from main job is NOT net of taxes.
-- By definition, non-paid employees (empstat_year=2) should have wage=0.
+- For employers and self-employed workers, use net business revenue before taxes or the salary drawn from the business.
+- Set zero values of `wage_no_compen_year` and `wage_total_year` to missing (`.`). Keep nonzero amounts even if `empstat_year == 2`.
 - The reference period of the wage_no_compen_year will be recorded in the unitwage_year variable.
 - Use gross wages when available and net wages only when gross wages are not available. This is done to make it easy to compare earnings in formal and informal sectors.
 
 **unitwage_year**
 
-unitwage_year is a categorical variable that specifies the time reference for the wage_no_compen_year variable. It specifies the time unit measurement for the wages of any individual (lstatus_year =1 & empstat_year =1) and it is missing otherwise. Acceptable values include:
+unitwage_year records the payment period for wage_no_compen_year. Use the same job and eligibility criteria as for wage_no_compen_year and leave it missing otherwise. Acceptable values include:
 
 - 1 = Daily
 - 2 = Weekly
@@ -985,7 +1002,7 @@ wmonths_year is a continuous variable that specifies the number of months worked
 
 **wage_total_year**
 
-wage_total_year is a continuous variable that specifies the annualized wage payment (regular wage plus bonuses, in-kind, compensation, etc.) for the primary occupation in local currency of any individual (lstatus_year =1 & empstat_year =1) and is missing otherwise. The wage should come from the main job, in other words, the job that the person dedicated most time in the year preceding the survey. This wage includes tips, compensations such as bonuses, dwellings or clothes, and other payments. wage_total_year should be equal to wage_no_compen_year in case there are no bonuses, tips etc. offered as part of the job. The variable is constructed for all persons administered this module in each questionnaire. The annualization of the wage_total_year should consider the number of months/weeks the persons have been working and receiving this income. Harmonizer should not assume the person has been working the whole year.
+wage_total_year records annualized earnings in local currency for the same primary job and under the same eligibility criteria as wage_no_compen_year. Leave it missing otherwise. Include tips, bonuses, in-kind compensation such as housing or clothing, and other payments. If there is no additional compensation, use the annualized value of wage_no_compen_year. Use the months or weeks the person worked and received this income. Do not assume the person worked the whole year.
 
 For an example on how to annualize wage see 5.2.2 Primary Employment last 7-days variable wage_total (Example: Creation of wage_total when there are no bonuses nor other compensations).
 
@@ -1043,9 +1060,11 @@ The definitions are taken from the International Labor Organization’s Classifi
 
 Paid employee includes anyone whose basic remuneration is not directly dependent on the revenue of the unit they work for, typically remunerated by wages and salaries but may be paid for piece work or in-kind. The ‘continuous’ criteria used in the ILO definition is not used here as data are often absent and due to country specificity.
 
+For apprentices and interns, use `empstat_2_year = 1` unless the survey explicitly identifies them as unpaid (`empstat_2_year = 2`).
+
 - 2 = Non-Paid Employee
 
-Non-paid employee includes contributing family workers who hold a self-employment job in a market-oriented establishment operated by a related person living in the same households who cannot be regarded as a partner because of their degree of commitment to the operation of the establishment, in terms of working time or other factors, is not at a level comparable to that of the head of the establishment. All apprentices should be mapped as non-paid employee.
+This category includes contributing family workers who work in a market-oriented business run by a relative in the same household but whose involvement does not qualify them as partners.
 
 - 3 = Employer
 
@@ -1172,18 +1191,18 @@ Eleven categories after harmonization:
 
 **wage_no_compen_2_year**
 
-wage_no_compen_2_year is a continuous variable that specifies the last wage payment in local currency of any individual (lstatus_year =1 & empstat_year =1) in its secondary occupation and is missing otherwise. The wage should come from the second job, in other words, the job that the person dedicated the second most amount of time in the week preceding the survey. This excludes tips, bonuses, other compensation such as dwellings or clothes, and other payments. The variable is constructed for all persons administered this module in each questionnaire. For this reason, the lower age cutoff (and perhaps upper age cutoff) will vary from country to country. 
+wage_no_compen_2_year records the last wage payment or business income in local currency for the secondary job (the job on which the person spent the second most time in the preceding 12 months). Record it when `lstatus_year == 1` and leave it missing otherwise. Exclude tips, bonuses, other compensation such as housing or clothing, and other additional payments.
 
 Notes:
 
-- For all those with self-employment or owners of own businesses, this should be net revenues (net of all costs EXCEPT for tax payments) or the amount of salary taken from the business. Due to the almost complete lack of information on taxes, the wage from main job is NOT net of taxes.
-- By definition, non-paid employees (empstat_year_2 =2) should have wage=0.
-- The reference period of the wage_no_compen_year_2 will be recorded in the unitwage_2_year variable.
+- For employers and self-employed workers, use net business revenue before taxes or the salary drawn from the business.
+- Set zero values of `wage_no_compen_2_year` and `wage_total_2_year` to missing (`.`). Keep nonzero amounts even if `empstat_2_year == 2`.
+- The reference period of wage_no_compen_2_year will be recorded in the unitwage_2_year variable.
 - Use gross wages when available and net wages only when gross wages are not available. This is done to make it easy to compare earnings in formal and informal sectors.
 
 **unitwage_2_year**
 
-unitwage_2_year is a categorical variable that specifies the time reference for the wage_no_compen_2_year variable. It specifies the time unit measurement for the wages for the secondary job of any individual (lstatus_year =1 & empstat_year =1) and is missing otherwise.
+unitwage_2_year records the payment period for wage_no_compen_2_year. Use the same job and eligibility criteria as for wage_no_compen_2_year and leave it missing otherwise.
 
 Ten categories after harmonization:
 
@@ -1214,7 +1233,7 @@ wmonths_2_year is a continuous variable that specifies the number of months work
 
 **wage_total_2_year**
 
-wage_total_2_year is a continuous variable that specifies the annualized wage payment (regular wage plus bonuses, in-kind, compensation, etc.) in local currency of any individual (lstatus_year =1 & empstat_year =1) in its secondary occupation and is missing otherwise. The wage should come from the secondary job, in other words, the job that the person dedicated the second most amount of time in the year preceding the survey. This wage includes tips, compensations such as bonuses, dwellings or clothes, and other payments. wage_total_2_year should be equal to wage_no_compen_2_year in case there are no bonuses, tips etc. offered as part of the job. The variable is constructed for all persons administered this module in each questionnaire. For this reason, the lower age cutoff (and perhaps upper age cutoff) will vary from country to country. 
+wage_total_2_year records annualized earnings in local currency for the same secondary job and under the same eligibility criteria as wage_no_compen_2_year. Leave it missing otherwise. Include tips, bonuses, in-kind compensation such as housing or clothing, and other payments. If there is no additional compensation, use the annualized value of wage_no_compen_2_year.
 
 Notes:
 

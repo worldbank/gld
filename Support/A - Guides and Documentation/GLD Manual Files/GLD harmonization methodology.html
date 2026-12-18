@@ -70,7 +70,7 @@ const thebe_selector_output = ".output, .cell_output"
     <link rel="prev" title="GLD content, storage, and access" href="GLD%20content%2C%20storage%2C%20and%20access.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-    <meta name="docbuild:last-update" content="Dec 17, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 18, 2026"/>
   </head>
   
   
@@ -531,10 +531,9 @@ The general logic here is to impute wage values for people who only answered an 
 21.86% of total non-missing wage values were imputed using this method.
 *&lt;_wage_no_compen_note_&gt;*/
 
-     * Overall --&gt; wage info 
-     * Set values of 0 to missing
-	 gen wage14=E14_1+E14_2
-     replace wage14=. if wage14==0
+     * Keep reported wages regardless of empstat, including non-paid employees.
+     gen wage14 = E14_1 + E14_2 if lstatus == 1
+     replace wage14 = . if wage14 == 0
 
      * First replace outliers by
      winsor2 wage14, suffix(_w) cuts(1 99)
@@ -545,8 +544,8 @@ The general logic here is to impute wage values for people who only answered an 
 
 […]
 
-     * Keep only for employed employees, label
-     replace wage_no_compen=. if lstatus!=1|empstat==2
+     * Include business income where available and set zero wages to missing.
+     replace wage_no_compen = . if lstatus != 1 | wage_no_compen == 0
      label var wage_no_compen "Last wage payment primary job 7 day recall"
 *&lt;/_wage_no_compen_&gt;
 </pre></div>
@@ -647,7 +646,7 @@ By World Bank Jobs Group
   
   <div class="footer-item">
     <p class="last-updated">
-  Last updated on Dec 17, 2026.
+  Last updated on Dec 18, 2026.
   <br/>
 </p>
   </div>
