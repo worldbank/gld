@@ -14,13 +14,19 @@ survname codes the acronym of the survey.
 
 survey codes the type of survey (e.g., LFS for Labor Force Survey).
 
+**dict_v**
+
+The version of the GLD data dictionary used to create the harmonized output. Set `dict_v` to `2` for V02 outputs. V01 outputs predate this field, so its absence means dictionary version 1; do not add the field retroactively to published V01 data. This differs from `veralt`, which identifies the harmonization-code version.
+
 **icls_v**
 
 Underlying version of the International Conference of Labour Statisticians that is being used in the survey to code [concepts of work and employment](http://documents1.worldbank.org/curated/en/468881598538973944/pdf/Who-Is-Employed-Evidence-from-Sub-Saharan-Africa-on-Redefining-Employment.pdf).
 
 Most commonly, surveys harmonized to GLD will either follow ICLS-13 or ICLS-19, that is, the directives set out during the 13th or the 19th conference, especially pertaining employment.
 
-In ICLS-13 all work – other than household work – is seen as employment. Thus, subsistence farmers are as employed as the CEO of an international conglomerate. 
+V02 retains two separately derived labor-status measures, `lstatus_13` and `lstatus_19` (and their annual counterparts), when the source responses support them. `icls_v` continues to describe the framework used by the source questionnaire; it is not a substitute for either harmonized measure.
+
+Under ICLS-13, employment can include people who farm to produce goods for their own household's consumption.
 
 The below screenshot (Figure 13) is from the questionnaire of the Zimbabwean 2014 LFS, where any yes answer will skip to questions on main employment (Q25). As highlighted, work for a wage is treated in the same than work on any agricultural holding. This survey follows ICLS-13.
 
@@ -36,11 +42,11 @@ Figure 14 - Example of 2019 ZWE LFS questionnaire
 ![Example of 2019 ZWE LFS questionnaire](images/vars_s2_icls_v_2.png)
 <br></br>
 
-If the survey asks questions to understand what kind of farming takes place (subsistence or market exchange) and defines a skip pattern to lead to employment questions based on that, the survey questionnaire follows ICLS-19, otherwise it follows ICLS-13.
+Use the survey documentation, question wording and skip patterns to determine `icls_v`. The absence of a question about the intended use of production does not by itself imply ICLS-13. A survey may ask only about farming for the market without identifying who farmed for own consumption. In Figure 14, by contrast, the survey identifies those farmers and then checks for other paid work. See the [Labor module](Labor.md) for how to derive each person's status from the available evidence.
 
 **isced_version**
 
-Underlying version of the [International Standard Classification of Education](http://uis.unesco.org/en/isced-mappings) (ISCED) used in the survey. Acceptable values are either isced_1997 or isced_2011.
+Underlying version of the [International Standard Classification of Education](http://uis.unesco.org/en/isced-mappings) (ISCED) used in the survey. Record `isced_1997` or `isced_2011` according to the survey documentation.
 
 **isco_version**
 Underlying version of the [International Standard Classification of Occupations](https://ilostat.ilo.org/resources/concepts-and-definitions/classification-occupation/) (ISCO) used in the survey. Acceptable values are either isco_1988 or isco_2008
@@ -89,11 +95,11 @@ weight contains household weights, typically inversely proportional to the proba
 
 **weight_m**
 
-weight contains household weights, typically inversely proportional to the probability of the household being selected for the sample, that should be applied to all analysis to make the results representative of the population for each month. To be added only if present in the raw data and survey reports estimate results per month.
+`weight_m` contains the survey weight for national estimates for each month. Use it only if the raw data provide monthly weights and the survey reports monthly estimates.
 
 **weight_q**
 
-weight contains household weights, typically inversely proportional to the probability of the household being selected for the sample, that should be applied to all analysis to make the results representative of the population for each quarter. To be added only if present in the raw data and survey reports estimate results per quarter.
+`weight_q` contains the survey weight for national estimates for each quarter. Use it only if the raw data provide quarterly weights and the survey reports quarterly estimates.
 
 **psu**
 
@@ -105,7 +111,7 @@ Secondary sampling unit code (if present).
 
 **strata**
 
-Unit defining the first stage stratification strategy.
+Unit defining the first stage stratification strategy. See the [Geography module](Geography.md) for the storage convention.
 
 **wave**
 
@@ -190,11 +196,12 @@ assert year >= 1900 & year <= 2050
 |--------|----------------|---------------|-------|
 | Survey & ID | ISO 3 Letter country code | countrycode | |
 | Survey & ID | Survey acronym | survname | No spaces, no underscores, split sections by "-" (e.g. "ETC-II") |
-| Survey & ID | Survey long name | survey | Possible names are: LFS, LSMS, …   [I am unsure of this difference, some surveys contain either this or the previous variable, have yet to see one with both] |
+| Survey & ID | Survey type | survey | For example, LFS or LSMS. Record the survey acronym in survname. |
+| Survey & ID | GLD data dictionary version | dict_v | Set to 2 for V02; absent in V01, where absence means version 1. |
 | Survey & ID | Version of the ICLS followed | icls_v | Defines the labor force definitions used according to the rules set out by the nth International Conference of Labour Statisticians. |
-| Survey & ID | Version of ISCED used | isced_version | |
+| Survey & ID | Version of ISCED used | isced_version | Use isced_1997 or isced_2011 as documented by the survey. |
 | Survey & ID | Version of ISCO used | isco_version | |
-| Survey & ID | Verstion of ISIC used | isic_version | |
+| Survey & ID | Version of ISIC used | isic_version | |
 | Survey & ID | Year of survey start | year | |
 | Survey & ID | Master (Source) data version | vermast | |
 | Survey & ID | Alternate (Harmonized) data version | veralt | |
@@ -204,9 +211,10 @@ assert year >= 1900 & year <= 2050
 | Survey & ID | Household ID | hhid | |
 | Survey & ID | Personal ID | pid | |
 | Survey & ID | Survey weights | weight | |
+| Survey & ID | Survey weights for each month | weight_m | Use when the survey provides monthly weights and reports monthly estimates. |
+| Survey & ID | Survey weights for each quarter | weight_q | Use when the survey provides quarterly weights and reports quarterly estimates. |
 | Survey & ID | Primary sampling unit | psu | |
 | Survey & ID | Secondary sampling unit | ssu | |
-| Survey & ID | Stratification (of PSU) | strata | |
 | Survey & ID | Wave of the survey (e.g., Q1 for quarter 1) | wave | |
 | Survey & ID | Panel the individual belongs to | panel | Only code if concept already in survey |
-| Survey & ID | Visit number in panel order | visit_no | Only code if concept already in survey |
+| Survey & ID | Number of the visit within the panel | visit_no | Only code if concept already in survey |

@@ -6,7 +6,7 @@ GLD harmonizations do not currently calculate the hourly or monthly wage. This i
 
 ## How is it addressed?
 
-The `gld_add_wage` function assumes GLD data are loaded. This can be data for a single country, a series from a country, or various years and countries. It will calculate the hourly and monthly wage based on the values of `wage_no_compen` (the gross earnings without employer contributions), `unitwage` (the unit the payment refers to), and `whours` (the hours worked in week) - or their 12 month recall period equivalents. For the precise details please [see the code](gld_add_wage.ado)
+The `gld_add_wage` function assumes GLD data are loaded. It calculates hourly and monthly wage estimates from `wage_no_compen` and `unitwage`, using the corresponding V01 or V02 labor fields. In V02 it uses positive `whours_usu` first; positive `whours_act` for the same job and period is a documented fallback for estimates only. V01's legacy `whours` is used as stored and is not reinterpreted as actual or usual hours. If `dict_v` is absent or missing, the observation is treated as V01; values other than 1 or 2 are rejected. Mixed V01/V02 data are supported when `dict_v` is present. For details, see [the code](gld_add_wage.ado).
 
 ## How to install the function?
 

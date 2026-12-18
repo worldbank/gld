@@ -95,7 +95,7 @@ Within the “variable” sections 2 to 8, all harmonized variables in the in ea
 - The beginning of the code relating to a harmonized variable should be proceeded by *<_var_> where “var” is the harmonized variable being created.
 - The end of the code relating to the variable creation should read *</_var_>.
 - Variables that are already named (e.g. if "hhid" exists in raw data file) should be noted. Between the "open" and "close" tags, a starred outline should read:"*'var' present in 'source'".
-- If a variable requires more extensive or explicit comments, these should be written between note tags. The note tag is the same as the variable tag only followed by “_note” (e.g., “note_var”). For example, the variable “lstatus” is created in an uncommon or unexpected way, then harmonizers can add the variable-specific note as follow: *<_lstatus_note_> Text explaining issues with variable, why which choices made *</_lfstatus_note_> (see Box 3 below).
+- If a variable requires more extensive or explicit comments, these should be written between note tags. The note tag is the same as the variable tag only followed by “_note” (e.g., “note_var”). For example, if `lstatus_13` is derived in an uncommon or unexpected way, document that choice in its own note block (see Box 3 below).
 
 ```
 Box 3 - Variable tagging example
@@ -124,10 +124,16 @@ The general logic here is to impute wage values for people who only answered an 
 
 […]
 
-     * Keep only for employed employees, label
-     replace wage_no_compen=. if lstatus!=1|empstat==2
+     * Keep only for eligible employee wages
+     replace wage_no_compen=. if lstatus_13!=1|empstat==2
      label var wage_no_compen "Last wage payment primary job 7 day recall"
 *</_wage_no_compen_>
 ```
+
+Derive `lstatus_13` and `lstatus_19` independently. For own-use production, document which questions and responses establish that the person worked and what the production was intended for. A "No" to market farming alone does not establish own-use production. See the examples in the [Labor module](Labor.md).
+
+Retain reported job details, including `empstat`, when `lstatus_13 == 1`, even if `lstatus_19` differs or is missing. Use the [main-job proxies](Labor.md#icls-13-only-proxy-for-skipped-job-questions) only for confirmed agriculture entirely or mostly for the household's own consumption, when the person is employed only under ICLS-13 and the questionnaire skipped those questions because of the ICLS-19 exclusion. Never apply these proxies to other own-use activities, such as building a house for the household. Document the evidence and assignments separately for each reference period.
+
+For wage conversions and estimated annual hours, use positive usual weekly hours (`whours_usu`) when available. Positive actual hours (`whours_act`) for the same job and period are a documented fallback for estimates only when usual hours are missing. Do not impute either hours field from the other or calculate separate actual-hours and usual-hours wages.
 
 There are two useful purposes of tagging the harmonization variables: (1) tagging is useful when cross checking the definitions of harmonized variables overtime, and when comparing the comparability of such variables with different countries; (2) tagging will improve the automated updating of the DDI by adding the block of codes used for generating the harmonized variables in the variable description of the DDI. Tagging will also improve the transparency of the metadata DDI for basic users in the Microdata Library. Tagging should be done for one variable at a time, not a group of variables.

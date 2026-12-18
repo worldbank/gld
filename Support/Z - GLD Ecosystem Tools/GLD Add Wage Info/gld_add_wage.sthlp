@@ -16,13 +16,17 @@
 
 {p 4 4 2}{cmd:gld_add_wage} Construct hourly and/or monthly wage for information based on
 
-- wage_no_compen(_year) : Pre tax earnings without employer contributions
-- unitwage(_year)       : Time period the wage refers to)
-- whours(_year)         : Number of hours works in a week)
+- wage_no_compen(_year) : Pre-tax earnings without employer contributions
+- unitwage(_year)       : Time period the wage refers to
+- V01 whours(_year)     : Legacy weekly-hours field
+- V02 whours_usu(_year) : Usual weekly hours; positive whours_act(_year) is a documented fallback for estimates only
 - empstat(_year)        : Employment status
-- lstatus(_year)        : Labour status
+- V01 lstatus(_year)    : Legacy labor-status field
+- V02 lstatus_13(_year) : ICLS-13 status used to determine job-field eligibility
 
 over the 7 day or 12 month recall periods. It will also give the information in PPP values (PA.NUS.PPP) if requested.
+
+If dict_v is absent or missing, the observation is treated as V01 (dictionary version 1). The program supports mixed V01/V02 data when dict_v is present and equal to 1 or 2.
 
 
 {title:Syntax}

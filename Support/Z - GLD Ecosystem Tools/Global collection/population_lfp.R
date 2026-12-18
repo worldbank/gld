@@ -10,7 +10,8 @@ source(file.path(code, "Global/import_surveys.R"))
 if (FALSE) {
   # import all surveys
   phl <- import_surveys(PHL,
-                        vars = c("weight", "lstatus", "wave", "age",
+                        vars = c("weight", "dict_v", "icls_v", "lstatus",
+                                 "lstatus_13", "lstatus_19", "wave", "age",
                                  "industrycat_isic", "occup_isco"))
   
   # replace "" with NA
@@ -29,6 +30,19 @@ if (TRUE) {
   load(file = file.path(PHL, "PHL_data/GLD/population_unscaled_weight.Rdata"))
 }
 
+if (!"dict_v" %in% names(phl)) phl$dict_v <- 1L
+if (!is.numeric(phl$dict_v)) {
+  stop("dict_v must be numeric.")
+}
+if (any(!is.na(phl$dict_v) & !phl$dict_v %in% c(1, 2))) {
+  stop("dict_v must be 1 or 2; missing dict_v is interpreted as V01.")
+}
+phl$dict_v <- as.integer(phl$dict_v)
+phl$dict_v[is.na(phl$dict_v)] <- 1L
+for (v in c("lstatus", "lstatus_13", "lstatus_19")) {
+  if (!v %in% names(phl)) phl[[v]] <- NA_real_
+}
+if (!"icls_v" %in% names(phl)) phl$icls_v <- NA_character_
 
 
 # determine when to scale weight 
@@ -45,14 +59,43 @@ sum.w.a <- phl %>%
 # create a weight-adjusted objected
 phl2 <- phl %>%
   mutate(
-    partic = case_when( (lstatus == 1 | lstatus == 2) ~ TRUE,
-                        (lstatus == 3) ~ FALSE ),
     weight2= case_when( year <= 2004 ~ weight / 10000,
                         year == 2005 & (wave == "Q1" | wave == "Q2") ~ weight / 10000,
                         year == 2006 ~ weight / 10000,
                         year == 2007 & (wave == "Q1") ~ weight / 10000,
                         TRUE         ~ weight
           )) 
+
+# Keep V02 labor-force participation results separate by ICLS framework.
+# V01 results remain explicitly legacy; icls_v identifies the source framework.
+lfp_data <- phl2 %>%
+  mutate(
+    status_v01 = if_else(dict_v == 1L, as.numeric(lstatus), NA_real_),
+    status_13 = if_else(dict_v == 2L, as.numeric(lstatus_13), NA_real_),
+    status_19 = if_else(dict_v == 2L, as.numeric(lstatus_19), NA_real_),
+    source_icls_v = if_else(is.na(icls_v), "not recorded", as.character(icls_v))
+  ) %>%
+  pivot_longer(
+    cols = c(status_v01, status_13, status_19),
+    names_to = "status_measure",
+    values_to = "status"
+  ) %>%
+  filter(
+    (status_measure == "status_v01" & dict_v == 1L) |
+      (status_measure %in% c("status_13", "status_19") & dict_v == 2L)
+  ) %>%
+  mutate(
+    framework = case_when(
+      status_measure == "status_13" ~ "V02: ICLS-13",
+      status_measure == "status_19" ~ "V02: ICLS-19",
+      TRUE ~ paste0("V01 legacy (icls_v=", source_icls_v, ")")
+    ),
+    partic = case_when(
+      status %in% c(1, 2) ~ TRUE,
+      status == 3 ~ FALSE,
+      TRUE ~ NA
+    )
+  )
 
 # update sum.w
 weight.adj <- phl2 %>%
@@ -68,8 +111,8 @@ sum.w <- sum.w.a %>%
 
 
 # for full population
-sum.y <- phl2 %>%
-  group_by(year) %>%
+sum.y <- lfp_data %>%
+  group_by(year, framework) %>%
   summarize(
     pop = sum(weight2),
     lfp = weighted.mean(partic, weight2, na.rm = TRUE) * 100 
@@ -77,9 +120,9 @@ sum.y <- phl2 %>%
 
 
 # for ages 15 and older 
-sum.15.y <- phl2 %>%
+sum.15.y <- lfp_data %>%
   filter(age >= 15) %>%
-  group_by(year) %>%
+  group_by(year, framework) %>%
   summarize(
     pop_15up = sum(weight2),
     lfp_15up = weighted.mean(partic, weight2, na.rm = TRUE) * 100 

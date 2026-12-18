@@ -40,11 +40,11 @@ Information on how the vocational training was financed. The codes are:
 
 ## Overview of Variables
 
-| Module | Code | Variable name | Variable label | Notes |
-|--------|------|---------------|----------------|-------|
-| Education | vocational | Ever received vocational training | |
-| Education | vocational_type | Type of vocational training | |
-| Education | vocational_length_l | Length of training, lower limit | |
-| Education | vocational_length_u | Length of training, upper limit | |
-| Education | vocational_field_orig | Original field of training information | |
-| Education | vocational_financed | How training was financed | If funded with different sources, chose main source |
+| Module | Variable name | Variable label | Notes |
+|--------|---------------|----------------|-------|
+| Training | vocational | Ever received vocational training | |
+| Training | vocational_type | Type of vocational training | |
+| Training | vocational_length_l | Length of training in months, lower limit | |
+| Training | vocational_length_u | Length of training in months, upper limit | |
+| Training | vocational_field_orig | Original field of training information | Store as a string, preserving the original survey code. |
+| Training | vocational_financed | How training was financed | If funded from different sources, choose the main source. |

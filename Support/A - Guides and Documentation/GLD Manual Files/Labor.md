@@ -8,41 +8,32 @@ This is the lowest age for which the labor module is implemented in the survey o
 
 ### Labour status, 7-day reference period
 
-**lstatus**
-
-lstatus is an individual’s labor status in the last 7 days. The value must be missing for individuals less than the required age (minlaborage).
-
-Three categories are used after harmonization:
+V02 contains two independently derived person-level labor status measures. Both use the following codes, and both must be missing for individuals below `minlaborage`:
 
 - 1 = Employed
 - 2 = Unemployed
-- 3 = Not-in-labor force
+- 3 = Outside the labour force
 
-All persons are considered active in the labor force if they presently have a job (formal or informal, i.e., employed) or do not have a job but are actively seeking work (i.e., unemployed).
+**lstatus_13** records status under the 13th International Conference of Labour Statisticians (ICLS-13) framework. Its employment measure can include qualifying own-use production.
 
-- 1 = Employed
+**lstatus_19** records status under the 19th ICLS (ICLS-19) framework. Employment is work for pay or profit; qualifying own-use production is not employment under this framework.
 
-Employed is defined as anyone who worked during the last 7 days or reference week, regardless of whether the employment was formal or informal, paid or unpaid, for a minimum of 1 hour. Individuals who had a job, but for any reason did not work in the last 7 days are considered employed.
+Derive each measure independently from the questionnaire, skip patterns and survey documentation. Do not recode one status from the other. The survey-level `icls_v` records the framework used by the source questionnaire; it does not replace either harmonized status. Leave a measure missing when the source does not support it.
 
-- 2 = Unemployed
+For either framework, classify unemployment only when the person has no employment under that framework and the available job-search and availability information supports unemployment. Classify a person outside the labour force only when the source supports that distinction from unemployment. Follow the applicable ILO resolution and questionnaire logic for future starters and other edge cases.
 
-A person is defined as unemployed if he or she is, presently not working but is actively seeking a job. The formal definition of unemployed usually includes being ‘able to accept a job’ (i.e., passively seeking a job). This last question is not asked in all surveys but should be included if present. 
+The 12-month counterparts are `lstatus_13_year` and `lstatus_19_year`. Code 1 when qualifying work occurred at any point in the year. If the survey establishes only whether someone worked, leave nonworkers missing rather than guessing between unemployed and outside the labour force.
 
-A person presently not working but waiting for the start of a new job (a so called *future starter*) is considered unemployed if the employment starts within 3 months and the person is available to work.
+Each survey is harmonized independently. Differences between ICLS-13 and ICLS-19 results are expected and should be retained, not reconciled by overwriting either measure.
 
-- 3 = Not-in-labor force
+**Identifying people employed only under ICLS-13**
 
-A person is defined as not-in-labor force if he or she is, presently not working and it is not actively seeking a job during the last 7 days or reference week.
+To identify someone excluded from employment under ICLS-19 because they produced for own use, establish both that **the person did the work** in the reference period and **what the production was intended for**. Check who was asked each question and where each answer led. A skip past the main-job questions alone does not establish that the person worked.
 
-Over the past decade, a significant alteration has occurred in survey methodologies regarding the definition of employment, specifically affecting labor status. This change stems from the deliberations of the International Conference of Labour Statisticians (ICLS), a forum for standardization in labor statistics convened by the International Labour Organization (ILO) every five years. During the 19th session of the ICLS in 2013, delegates passed a [resolution pertaining to the categorization of work, employment, and labor underutilization](https://www.ilo.org/global/statistics-and-databases/standards-and-guidelines/resolutions-adopted-by-international-conferences-of-labour-statisticians/WCMS_230304/lang--en/index.htm).
+- **The survey confirms farming and asks about its purpose.** Respondents who worked on their farm last week are asked whether production was (1) entirely for the market, (2) mostly for the market, (3) mostly for own consumption or (4) entirely for own consumption. Answers 1 and 2 lead to the employment questions because this farming counts as employment under both definitions. Answers 3 and 4 identify farmers whose activity is excluded under ICLS-19. If the activity qualifies under ICLS-13, code `lstatus_13 = 1` for these farmers even though the questionnaire routed them past the employment questions for this activity.
+- **The survey asks only about market farming.** Suppose everyone is asked "Did you farm for the market last week?" A "No" could mean that the person farmed for own consumption or that they did not farm at all. If no other response resolves this distinction or establishes employment, leave `lstatus_13` missing. Do not infer unemployment, inactivity or an own-use job from that answer.
 
-In essence, the ICLS-19 resolution redefines employment as work performed for others in exchange for pay or profit, excluding activities such as subsistence agriculture or self-housing construction, which were previously classified as employment. This revision necessitates a careful adjustment in coding practices for variables associated with labor status, such as the "lstatus" variable.
-
-To ensure accurate coding, harmonizers should discern the underlying ICLS version utilized in each survey through thorough examination of questionnaire text, skip patterns, and survey reports. Consequently, harmonizers must code the "lstatus" variable in accordance with the pertinent ICLS version (and annotate the version used via the "icls_v" variable).
-
-It is imperative to emphasize that each survey undergoes independent harmonization. Therefore, any disparities arising from the adoption of different employment definitions in previous surveys should not impede the harmonization process for the current survey under consideration.
-
-Finally, when it comes to finer distinctions of employment (where finer means less common or affecting fewer individuals), like whether people on parental leave for more than 3 months can still be counted as employed, users should follow the skip pattern of the questionnaire, unless there are strong arguments against it. The guiding principle should be the logic of the [ILO Model LFS Questionnaire](https://www.ilo.org/resource/other/ilo-model-lfs-questionnaire-papi-job-type-start-2024-edition).
+Check for other employment before classifying the person under ICLS-19. For example, a farmer producing entirely for household consumption who also worked for pay is employed under both definitions. If there was no employment for pay or profit, use the search and availability responses to distinguish `lstatus_19 = 2` from `lstatus_19 = 3`. Leave the status missing if the distinction cannot be made.
 
 **potential_lf**
 
@@ -71,39 +62,40 @@ Population
                     → Unavailable jobseekers
 ```
  
-The variable potential_lf thus codifies whether the person is not in the labour force over the past 7 days (lstatus=3, missing otherwise) but could potentially be they are i) available but not searching or ii) searching but not immediately available to work. The codes are:
+The variable potential_lf records whether a person outside the labour force under either status measure is i) available but not searching or ii) searching but not immediately available to work. It is missing when neither `lstatus_13` nor `lstatus_19` is 3, or when the source does not ask enough to determine the answer. The codes are:
 
 - 0 = No (not potentially in the labour force)
 - 1 = Yes
 
 **underemployment**
 
-Codifies whether the person is in the labour force and working over the past 7 days (lstatus=1, missing otherwise) but would take on more jobs or more hours at their job if possible/available. The codes are:
+Codifies whether the person is employed under either status measure and, according to the source, would take on more jobs or more hours if possible/available. It is missing when neither `lstatus_13` nor `lstatus_19` is 1, or when the relevant question is not asked. The codes are:
 
 - 0 = No (not underemployed)
 - 1 = Yes
 
-Note that [ILO guidelines (see chapter 9)](https://ilostat.ilo.org/methods/concepts-and-definitions/description-labour-force-statistics/) defines "time-related" underemployment additionally as a person who has *worked less than a threshold relating to working time*, where the threshold is determined nationally. This is not done here. Users may add that using the `whours` variable.
+Note that [ILO guidelines (see chapter 9)](https://ilostat.ilo.org/methods/concepts-and-definitions/description-labour-force-statistics/) defines "time-related" underemployment additionally as a person who has *worked less than a threshold relating to working time*, where the threshold is determined nationally. This is not done here. Users may add that using `whours_act`.
 
 **nlfreason**
 
-nlfreason is the reason an individual was not in the labor force in the last 7 days. This variable is constructed for all those who are not presently employed and are not looking for work (lstatus=3) and missing otherwise.
+nlfreason is the self-reported main reason an individual was outside the labour force in the last 7 days. Retain the answer when either status measure is 3 and the source reports a reason; otherwise leave it missing. Do not infer the reason from age, schooling or family role.
 
-Five categories after harmonization:
+Codes after harmonization:
 
 - 1 = Student (a person currently studying.)
-- 2 = Housekeeper (a person who takes care of the house, older people, or children) 
+- 2 = Household or care responsibilities
 - 3 = Retired
 - 4 = Disabled (a person who cannot work due to physical conditions) 
 - 5 = Other (a person does not work for any other reason)
+- 9 = Unknown or not reported (explicit source nonresponse only)
   
-Fill this information for all people interviewed in the labor section of the questionnaire regardless of their age.
+Use 9 only for an explicit unknown, refusal or other nonresponse code. Skips, blanks, unrecorded answers and inseparable "Other/unknown" responses remain missing. Apply the same coding to `nlfreason_year`.
 
 **unempldur_l**
 
 unempldur_l is a continuous variable specifying the duration of unemployment in months (lower bracket).
 
-The variable is constructed for all unemployed persons (lstatus=2, otherwise missing). If it is specified as continuous in the survey, it records the numbers of months in unemployment. If the variable is categorical it records the lower boundary of the bracket.
+The variable is constructed when either status measure is 2 and the source reports unemployment duration. If it is specified as continuous in the survey, it records the number of months in unemployment. If categorical, it records the lower boundary of the bracket.
 
 Missing values are allowed for everyone who is not unemployed. Other missing values are also allowed.
 
@@ -111,15 +103,106 @@ Missing values are allowed for everyone who is not unemployed. Other missing val
 
 unempldur_u is a continuous variable specifying the duration of unemployment in months (upper bracket).
 
-The variable is constructed for all unemployed persons (lstatus=2, otherwise missing). If it is specified as continuous in the survey, it records the numbers of months in unemployment. If the variable is categorical it records the upper boundary of the bracket. If the right bracket is open a missing value should be inputted.
+The variable is constructed when either status measure is 2 and the source reports unemployment duration. If it is specified as continuous in the survey, it records the number of months in unemployment. If categorical, it records the upper boundary of the bracket. If the right bracket is open, leave it missing.
 
 Missing values are allowed for everyone who is not unemployed. Other missing values are also allowed. If the duration of unemployment is not reported as a range, but as continuous variables, the unempldur_l and unempldur_u variables will have the same value. If the high range is open-ended the unempldur_u variable will be missing.
+
+### V02 job-field conventions
+
+Use `lstatus_13 == 1` for weekly job details and `lstatus_13_year == 1` for annual job details. Retain reported details even when the corresponding ICLS-19 status differs or is missing. An ambiguous "No" to market farming does not justify assigning `empstat`, `industrycat_isic` or any other job detail.
+
+Require evidence for the specific job and do not copy primary-job answers into secondary-job fields. Annual job fields describe the job identified over the year, which may differ from the current-week job. Do not carry weekly answers into annual fields without a documented link to the same job and period.
+
+#### ICSE-18-A employment status
+
+The `empstat_icse18_1d` fields classify employment status by authority at one-digit breadth. A broad code is valid without a detailed code. Use:
+
+| Code | One-digit group |
+|---:|---|
+| 1 | Employers |
+| 2 | Independent workers without employees |
+| 3 | Dependent contractors |
+| 4 | Employees |
+| 5 | Contributing family workers |
+
+The `empstat_icse18_2d` fields record the two-digit category only when supported by the source. Its first digit must agree with the corresponding one-digit group.
+
+| Code | Two-digit category |
+|---:|---|
+| 11 | Employers in corporations |
+| 12 | Employers in household market enterprises |
+| 21 | Owner-operators of corporations without employees |
+| 22 | Own-account workers in household market enterprises without employees |
+| 30 | Dependent contractors |
+| 41 | Permanent employees |
+| 42 | Fixed-term employees |
+| 43 | Short-term and casual employees |
+| 44 | Paid apprentices, trainees and interns |
+| 51 | Contributing family workers |
+
+Do not infer ICSE codes from `empstat` or use unofficial 9/99 codes. For example, an employee whose contract type is unknown has one-digit code 4 and a missing two-digit code. Under the own-consumption agriculture rule below, assign broad group 2 as a proxy, not as a recode of `empstat`. Do not infer a two-digit category.
+
+#### ICLS-13-only proxy for skipped job questions
+
+**These proxies apply only to agriculture for the household's own consumption.** A difference between the two employment measures is not enough. Check all three conditions for the same reference period:
+
+1. The survey confirms that the person's **main job** was farming and that production was entirely or mostly for the household's own consumption.
+2. The person was employed under ICLS-13 (`lstatus_13 == 1`) but not under ICLS-19 (`lstatus_19 == 2` or `3`). A missing ICLS-19 status is not sufficient.
+3. The questionnaire skipped the main-job questions because ICLS-19 excluded that activity. A blank answer, refusal or other item nonresponse is not a skip.
+
+For example, a respondent grew food mainly for the household, had no other employment and was routed past the main-job questions for that reason. If both statuses are established as above, use the following values **only for the skipped details**. Preserve reported answers and original survey codes.
+
+| Field | Proxy |
+|---|---|
+| `empstat` | 4 - self-employed / own-account worker |
+| `ocusec` | 2 - private sector (GLD category "Private, NGO") |
+| `industrycat10`, `industrycat4` | 1 - agriculture |
+| `occup`, `occup_skill` | 6 - skilled agricultural; derive medium skill (2) using the existing GLD grouping |
+| `industrycat_isic` | Store `"0100"` for division `01` (crop and animal production, hunting and related services), ISIC Rev. 4 only |
+| `occup_isco` | Store `"6300"` for sub-major group `63` (subsistence farmers, fishers, hunters and gatherers), ISCO-08 only |
+| `empstat_icse18_1d` | 2 - independent workers without employees |
+| `empstat_icse18_2d` | Missing; do not assume category 22 |
+
+**Counterexample:** Someone building a house for their own household is engaged in non-agricultural own-use production. Even if this work qualifies under ICLS-13 and the survey skips the same questions, apply **none** of these proxies, including `empstat = 4`. Retain details supported by the survey and leave the rest missing. Do the same if the type of own-use production is unknown.
+
+For the annual main job, check the conditions independently using `lstatus_13_year`, `lstatus_19_year` and the annual questions. Never copy weekly assignments into the annual fields. Do not use these proxies for secondary jobs or ICLS-19 reporting. Document the source questions, skip pattern and assignments in the harmonization code.
+
+#### Workplace and job tenure
+
+The `workloc` fields record the physical workplace category for the specific job, not the respondent's usual location. Map the recorded answer without ranking locations or inferring a main workplace. Occasional remote work alone is insufficient.
+
+| Code | Workplace |
+|---:|---|
+| 1 | Employer's or own business premises |
+| 2 | Own home |
+| 3 | Client's premises |
+| 4 | Farm or outdoor worksite |
+| 5 | Mobile or no fixed workplace |
+| 6 | Other location |
+| 7 | Multiple locations, no main location |
+| 9 | Unknown or not reported (explicit source nonresponse only) |
+
+**Job tenure and months worked**
+
+The reference period identifies **which job** to describe. Use `_2`, `_year` and `_2_year` for the secondary job in the last 7 days, the primary job in the last 12 months and the secondary job in the last 12 months, respectively. For each job, distinguish two questions:
+
+- **How many months did the person work in this job during the last 12 months?** Record this in `wmonths` or its matching variant. It cannot exceed 12, even if the job started years ago. Count months worked even if the job has since ended.
+- **How long has the person held this job?** Record elapsed months from the start of the job to the interview in `job_tenure_l` and `job_tenure_u`. Tenure can exceed 12 months. If the job ended before the interview, leave both limits missing.
+
+For an exact duration, repeat the value in both limits. For a range, record its lower and upper limits. Leave an unknown or open upper limit missing. The examples below use separately reported months worked; do not derive them from tenure.
+
+| Tenure reported for an ongoing job | `job_tenure_l` | `job_tenure_u` | `wmonths` |
+|---|---:|---:|---:|
+| 3 years; worked all of the last 12 months | 36 | 36 | 12 |
+| 5 months; worked all 5 months | 5 | 5 | 5 |
+| 24 to 35 months; worked all of the last 12 months | 24 | 35 | 12 |
+| 60 months or more; worked all of the last 12 months | 60 | Missing | 12 |
 
 ### Primary Employment, 7-day reference period
 
 **empstat**
 
-empstat is a categorical variable that specifies the main employment status in the last 7 days of any individual with a job (lstatus=1) and is missing otherwise. The variable is constructed for all individuals. For this reason, the lower age cutoff (and perhaps upper age cutoff) at which information is collected will vary from country to country.
+`empstat` records employment status in the main job in the last 7 days. Retain reported status when `lstatus_13 == 1`, even if `lstatus_19` differs. If the question was skipped under the [own-consumption agriculture rule](#icls-13-only-proxy-for-skipped-job-questions), use 4 (self-employed). Otherwise leave unsupported status missing.
 
 The definitions are taken from the International Labor Organization’s Classification of Status in Employment with some revisions to take into account the data available.
 
@@ -155,7 +238,9 @@ Other, workers not classifiable by status include those for whom insufficient re
 
 **ocusec**
 
-ocusec is a categorical variable that specifies the sector of activity in the last 7 days. It classifies the main job's sector of activity of any individual with a job (lstatus=1) and is missing otherwise. The variable is constructed for all persons administered this module in each questionnaire.
+ocusec is a categorical variable that specifies the sector of activity in the last 7 days. It classifies the main job's sector of activity of any individual with a job (lstatus_13=1) and is missing otherwise. The variable is constructed for all persons administered this module in each questionnaire.
+
+Under the own-consumption agriculture rule, use 2 (Private, NGO) for the skipped sector question. Do not infer the sector from an agricultural industry code alone.
 
 Four categories after harmonization:
 
@@ -213,11 +298,13 @@ Finally, in case that the information is only asked to wage employees (i.e., own
 
 **industry_orig**
 
-industry_orig is a string variable that specifies the original industry codes in the last 7 days for the main job provided in the survey (the actual question) and should correspond to whatever is in the original file with no recoding. It will contain missing values for people below the working age. Other missing values are allowed. It classifies the main job of any individual with a job (lstatus=1) and is missing otherwise
+industry_orig is a string variable that specifies the original industry codes in the last 7 days for the main job provided in the survey (the actual question) and should correspond to whatever is in the original file with no recoding. It will contain missing values for people below the working age. Other missing values are allowed. It classifies the main job of any individual with a job (lstatus_13=1) and is missing otherwise
 
 **industrycat_isic**
 
-Code (string variable) of the industry according to the International Standard Industrial Classification (ISIC) in the last 7 days for the main job of any individual with a job (`lstatus = 1`), and missing otherwise. The preamble to the harmonization code should specify the ISIC revision used by the source survey.
+Code (string variable) of the industry according to the International Standard Industrial Classification (ISIC) in the last 7 days for the main job of any individual with a job (`lstatus_13 = 1`), and missing otherwise. The preamble to the harmonization code should specify the ISIC revision used by the source survey.
+
+Under the [own-consumption agriculture rule](#icls-13-only-proxy-for-skipped-job-questions), store ISIC Rev. 4 division `01` as `"0100"`, not `"01"` or `"100"`. For other revisions, leave the unsupported ISIC code missing. The broad GLD agriculture codes still apply.
 
 The value should always be stored using the deepest level of detail available for the corresponding ISIC revision. For example, ISIC Rev. 4, [available here](https://unstats.un.org/unsd/demographic-social/census/documents/isic_rev4.pdf), classifies industries hierarchically into **sections**, **divisions**, **groups**, and **classes**, from the broadest to the most detailed level.
 
@@ -225,7 +312,7 @@ The example below illustrates this hierarchy for selected industries within ISIC
 
 | Section | Division | Group | Class | Description |
 |:-------:|:--------:|:-----:|:-----:|-------------|
-| C | 28 | 251 | 2512 | Manufacture of tanks, reservoirs and containers of metal |
+| C | 25 | 251 | 2512 | Manufacture of tanks, reservoirs and containers of metal |
 | C | 28 | 281 | 2816 | Manufacture of lifting and handling equipment |
 | C | 28 | 282 | 2821 | Manufacture of agricultural and forestry machinery |
 | C | 28 | 282 | 2822 | Manufacture of metal-forming machinery and machine tools |
@@ -235,7 +322,7 @@ A section may contain one or many divisions. For example, section **D** contains
 
 If the survey identifies the industry only at the **section** level (or can only be translated to the section level), store the corresponding section letter as a string (e.g., `C`).
 
-Otherwise, store the industry code as a **four-character string** following the ISIC hierarchy:
+Otherwise, store the industry code as a **four-digit string**. The same format applies to primary and secondary jobs in both reference periods:
 
 - Divisions **1** through **9** must be left-padded with a zero (e.g., `0100`, not `100`).
 - If information is available only at the **division** level, append two trailing zeros (e.g., `0100`, `2800`).
@@ -256,11 +343,11 @@ The examples below illustrate these conventions.
 | Group | Group | **Group 151** — Tanning and dressing of leather; manufacture of luggage, handbags, saddlery and harness; dressing and dyeing of furs | `1510` | Only the group is known, so the final digit is set to zero. |
 | Class | Class | **Class 1511** — Tanning and dressing of leather; dressing and dyeing of fur | `1511` | The complete class code is available and stored unchanged. |
 
-This convention ensures that the stored value always represents the highest level of detail available while preserving the ISIC hierarchy. If all possible codes end in `0`, this indicates that the survey identifies the industry only up to the **group** level, whereas any codes ending in a non-zero digit identify a specific **class**. Section-level information is represented solely by the corresponding section letter.
+Use the source classification to determine the level of detail. A trailing zero is not necessarily padding: for example, ISIC Rev. 4 class `8610` (hospital activities) already ends in zero.
 
 **industrycat10**
 
-industrycat10 is a categorical variable that specifies the 1-digit industry classification in the last 7 days for the main job of any individual with a job (lstatus=1) and is missing otherwise. The variable is constructed for all persons administered this module in each questionnaire. The codes for the main job are given here based on the UN International Standard Industrial Classification. It classifies the main job of any individual with a job (lstatus=1) and is missing otherwise
+industrycat10 is a categorical variable that specifies the 1-digit industry classification in the last 7 days for the main job of any individual with a job (lstatus_13=1) and is missing otherwise. The variable is constructed for all persons administered this module in each questionnaire. The codes for the main job are given here based on the UN International Standard Industrial Classification. It classifies the main job of any individual with a job (lstatus_13=1) and is missing otherwise
 
 Ten categories after harmonization:
 
@@ -278,7 +365,7 @@ Ten categories after harmonization:
 Notes: 
 - In the case of different classifications (former Soviet Union republics, for example), recoding has been done to best match the ISIC codes.
 - Category 10 is also assigned for unspecified categories or items.
-- If all 10 categories cannot be identified in the questionnaire create this variable as missing and proceed to create industrycat4.
+- If the questionnaire cannot distinguish all 10 categories, leave this variable missing and proceed to `industrycat4`. The own-consumption agriculture rule is an exception: use 1 (agriculture) even without a detailed ISIC code.
 - Over the years, the different ISIC versions have changed. The original industrycat10 categories are largely based on ISIC Revision 2. Table 5, below shows how to classify the different ISIC revision codes into industrycat10.
 
 <br></br>
@@ -310,7 +397,7 @@ Four categories after harmonization:
 - 3 = Services
 - 4 = Other
 
-This variable is either created directly from the data (if industry classification does not exist for ten categories) or created from industrycat10.
+Under the own-consumption agriculture rule, use 1 (agriculture), consistent with `industrycat10`.
 
 **occup_orig**
 
@@ -318,28 +405,29 @@ occup_orig is a string variable that specifies the original occupation code in t
 
 **occup_isco**
 
-Code (string variable) of the occupation according to the International Standard Classification of Occupations (ISCO) in the last 7 days for the main job of any individual with a job (lstatus=1) and is missing otherwise. Note that the preamble to the harmonization code should record what version of ISCO is being used.
+Code (string variable) of the occupation according to the International Standard Classification of Occupations (ISCO) in the last 7 days for the main job of any individual with a job (lstatus_13=1) and is missing otherwise. Note that the preamble to the harmonization code should record what version of ISCO is being used.
 
-The code should always be as long as the longest depth available for the ISCO) version. For example, the latest version at the time of writing (ISCO-08, [available here](https://www.ilo.org/public/english/bureau/stat/isco/isco08/index.htm)) codes occupations by Major, Sub-major, Minor, and Unit groups, in decreasing order of hierarchy.
+Under the [own-consumption agriculture rule](#icls-13-only-proxy-for-skipped-job-questions), store ISCO-08 sub-major group `63` as `"6300"`, not `"63"`. For other revisions, leave the unsupported ISCO code missing. The broad GLD occupation and skill codes still apply.
 
-ISCO code Major groups cover a single digit, running from 1 (Managers) to 9 (Elementary Occupations) with the additional category 0 (Armed Forces Occupations). Hence there is only need for zero-padding on the left side for Armed Forces Occupations. The table below shows an example of the possible values that can be taken on. 
+For primary and secondary jobs in both reference periods, store the most detailed ISCO code supported by the survey as a **four-digit string**. Append zeros on the right for missing levels of the hierarchy. Keep all four digits when the unit group is known.
 
-| Level | Code | Description |
-|-------|:----:|-------------|
-| Major group | 5 | Services and Sales Workers |
-| Sub-major group | 51 | Personal Services Workers |
-| Minor group | 511 | Travel Attendants, Conductors and Guides |
-| Unit group | 5111 | Travel Attendants and Travel Stewards |
-| Unit group | 5112 | Transport Conductors |
-| Unit group | 5113 | Travel Guides |
+In [ISCO-08](https://www.ilo.org/public/english/bureau/stat/isco/isco08/index.htm), major groups run from 1 (Managers) to 9 (Elementary Occupations), plus 0 (Armed Forces Occupations). Preserve the initial zero for armed forces codes.
 
-If we only had information at Major Group level, a person working as a Services and Sales Worker ought to be coded as the number 5000. If the information is at Sub-major Group level, it should be codified as the number 5100 for a Personal Services Worker, while a Travel Attendant, a Conductor, or a Guide (if information at Minor Group level) should be coded as the number 5110.
-
-Information at the Unit Group level can be coded as is, since it already is at the maximum possible depth.
+| Level | Code | Description | Stored value |
+|-------|:----:|-------------|:------------:|
+| Major group | 5 | Services and Sales Workers | `"5000"` |
+| Sub-major group | 51 | Personal Services Workers | `"5100"` |
+| Sub-major group | 63 | Subsistence Farmers, Fishers, Hunters and Gatherers | `"6300"` |
+| Minor group | 511 | Travel Attendants, Conductors and Guides | `"5110"` |
+| Unit group | 5111 | Travel Attendants and Travel Stewards | `"5111"` |
+| Unit group | 5112 | Transport Conductors | `"5112"` |
+| Unit group | 5113 | Travel Guides | `"5113"` |
 
 **occup_skill**
 
-Categorical code for the broad skill level of workers at the main job in the last 7 days of any individual with a job (lstatus=1) and is missing otherwise. It follows from the ISCO classification as shown in the table below.
+Categorical code for the broad skill level of workers at the main job in the last 7 days of any individual with a job (lstatus_13=1) and is missing otherwise. It follows from the ISCO classification as shown in the table below.
+
+The own-consumption agriculture proxy `occup = 6` implies `occup_skill = 2` (medium skill).
 
 | Broad skill level | ISCO-08 | ISCO-88 |
 |-------------------|---------|---------|
@@ -364,7 +452,9 @@ Thus, the codes are:
 
 **occup**
 
-occup is a categorical variable that specifies the 1-digit occupational classification for the main job in the last 7 days of any individual with a job (lstatus=1) and is missing otherwise. This variable is constructed for all persons administered this module in each questionnaire. For this reason, the lower age cutoff (and perhaps upper age cutoff) at which information is collected will vary from country to country. Most surveys collect detailed information and then code it, without keeping the original data, no attempt has been made to correct or check the original coding. The classification is based on the International Standard Classification of Occupations (ISCO). It classifies the main job of any individual with a job (lstatus=1) and is missing otherwise.
+Under the own-consumption agriculture rule, use 6 (skilled agricultural workers) even without a detailed ISCO code.
+
+occup is a categorical variable that specifies the 1-digit occupational classification for the main job in the last 7 days of any individual with a job (lstatus_13=1) and is missing otherwise. This variable is constructed for all persons administered this module in each questionnaire. For this reason, the lower age cutoff (and perhaps upper age cutoff) at which information is collected will vary from country to country. Most surveys collect detailed information and then code it, without keeping the original data, no attempt has been made to correct or check the original coding. The classification is based on the International Standard Classification of Occupations (ISCO). It classifies the main job of any individual with a job (lstatus_13=1) and is missing otherwise.
 
 Eleven categories after harmonization:
 
@@ -382,7 +472,7 @@ Eleven categories after harmonization:
 
 **wage_no_compen**
 
-wage_no_compen is a continuous variable that specifies the last wage payment in local currency of any employed individual (lstatus=1) in its primary occupation at the reference period reported in the survey and it is missing otherwise. The wage should come from the main job, in other words, the job that the person dedicated most time in the week preceding the survey. This excludes tips, bonuses, other compensation such as dwellings or clothes, and other payments. The variable is constructed for all persons administered this module in each questionnaire. For this reason, the lower age cutoff (and perhaps upper age cutoff) will vary from country to country. 
+wage_no_compen is a continuous variable that specifies the last wage payment in local currency of any employed individual (`lstatus_13 == 1`) in the primary occupation at the reference period reported in the survey; it is missing otherwise. The wage should come from the main job, or the job to which the person dedicated most time in the week preceding the survey. This excludes tips, bonuses, other compensation such as dwellings or clothes, and other payments.
 
 Notes:
 
@@ -392,7 +482,7 @@ Notes:
 
 **unitwage**
 
-unitwage is a categorical variable that specifies the time reference for the wage_no_compen variable. It specifies the time unit measurement for the wages of any individual (lstatus=1 & empstat=1) and it is missing otherwise. Acceptable values include:
+unitwage is a categorical variable that specifies the time reference for the wage_no_compen variable. It specifies the time unit measurement for the wages of any individual (lstatus_13=1 & empstat=1) and it is missing otherwise. Acceptable values include:
 
 - 1 = Daily
 - 2 = Weekly
@@ -405,27 +495,36 @@ unitwage is a categorical variable that specifies the time reference for the wag
 - 9 = Hourly
 - 10 = Other
 
-**whours**
+**whours_act**
 
-whours is a continuous variable that specifies the hours of work last week for the main job of any individual with a job (lstatus=1) and is missing otherwise. The main job defined as that occupation that the person dedicated more time to over the past week. The variable is constructed for all persons administered this module in each questionnaire. 
+`whours_act` records hours actually worked in a specifically identified reference week on the primary job, not paid or scheduled hours. It is eligible when `lstatus_13 == 1` and the job and reference-week evidence support it. Record zero if the respondent still held the job but was absent for the entire reference week. Leave unknown hours missing.
 
-Notes:
+Do not code hours from a previous week in which the respondent worked as actual hours in the survey's reference week. A question asking for average or normal weekly hours belongs in `whours_usu`; if there is no specified reference week, leave actual hours missing. Do not infer usual hours from a previous-worked-week answer.
 
-- If the respondent was absent from the job in the week preceding the survey due to holidays, vacation, or sick leave, then record the time worked in the previous 7 days that the person worked.
-- Sometimes the questions are phrased as, “on average, how many hours a week do you work?”.
-- For individuals who only give information on how many hours they work per day and no information on number of days worked a week, multiply the hours by 5 days.
-- In the case of a question that has hours worked per month, divide by 4.3 to get weekly hours.
+**whours_usu**
+
+`whours_usu` records usual weekly hours on the primary job. Use the source's normal weekly pattern, not an annual total or a substituted actual week. When the source gives hours per month, divide by 4.3 to express a weekly amount. Where only daily hours are reported and the source provides no number of days worked, apply the existing GLD convention of multiplying by 5 and document the assumption.
+
+| Survey response for the same job | `whours_act` | `whours_usu` |
+|---|---:|---:|
+| Usually works 40 hours; worked 32 in the reference week | 32 | 40 |
+| Usually works 40 hours; on leave for the entire reference week | 0 | 40 |
+| Reports an average of 40 hours per week; no specific week identified | Missing | 40 |
+| Worked 35 hours in the reference week; usual hours not asked | 35 | Missing |
+
+The same distinction applies to primary and secondary jobs in both reference periods. Both measures are **hours per week**, including for jobs identified over the last 12 months. Do not fill either field from the other.
 
 **wmonths**
 
-wmonths is a continuous variable that specifies the number of months worked in the last 12 months for the main job of any individual with a job (lstatus=1) and is missing otherwise. The main job is defined as that occupation that the person dedicated more time to over the past week. The variable is constructed for all persons administered this module in each questionnaire.
+When `lstatus_13 == 1`, identify the job on which the person spent the most time in the last 7 days. Record in `wmonths` the months worked in that job over the last 12 months, not the time since the job began. Leave missing if the person is not employed under ICLS-13 or the months worked are unknown.
 
 **wage_total**
 
-wage_total is a continuous variable that specifies the annualized wage payment (regular wage plus bonuses, in-kind, compensation, etc.) for the primary occupation in local currency of any individual (lstatus=1 & empstat=1) and is missing otherwise. The wage should come from the main job, in other words, the job that the person dedicated most time in the week preceding the survey. This wage includes tips, compensations such as bonuses, dwellings or clothes, and other payments. wage_total should be equal to wage_no_compen in case there are no bonuses, tips etc. offered as part of the job. The variable is constructed for all persons administered this module in each questionnaire. The annualization of the wage_total should consider the number of months/weeks the persons have been working and receiving this income. Harmonizer should not assume the person has been working the whole year. Box 4 shows the creation of wage_total when there are no bonuses nor other compensations.
+wage_total is a continuous variable that specifies the annualized wage payment (regular wage plus bonuses, in-kind, compensation, etc.) for the primary occupation in local currency of any individual (lstatus_13=1 & empstat=1) and is missing otherwise. The wage should come from the main job, in other words, the job that the person dedicated most time in the week preceding the survey. This wage includes tips, compensations such as bonuses, dwellings or clothes, and other payments. wage_total should be equal to wage_no_compen in case there are no bonuses, tips etc. offered as part of the job. The variable is constructed for all persons administered this module in each questionnaire. The annualization of the wage_total should consider the number of months/weeks the persons have been working and receiving this income. Harmonizer should not assume the person has been working the whole year. Box 4 shows the creation of wage_total when there are no bonuses nor other compensations.
 
-```
-Box 4 - Example of wage_total creation
+**Box 4 - Example of `wage_total` creation**
+
+```stata
 gen double wage_total=.
 replace wage_total=(wage_no_compen*5*4.3)*wmonths	if unitwage==1
 //Wage in daily unit 
@@ -438,34 +537,38 @@ replace wage_total=( wage_no_compen)/3*wmonths	if unitwage==6
 //Wage in every quarterly unit 
 replace wage_total=(wage_no_compen)/6*wmonths	if unitwage==7 //Wage in every six months unit 
 replace wage_total= wage_no_compen/12*wmonths	if unitwage==8 //Wage in annual unit
-replace wage_total=(wage_no_compen*whours*4.3)*wmonths if unitwage==9 //Wage in hourly unit
+// Hourly pay: use actual hours for this estimate only when usual hours are missing.
+tempvar weekly_hours
+gen double `weekly_hours' = cond(missing(whours_usu), whours_act, whours_usu) if unitwage == 9
+replace wage_total = wage_no_compen * `weekly_hours' * 4.3 * wmonths ///
+    if unitwage == 9 & `weekly_hours' > 0 & !missing(`weekly_hours')
 ```
 
-Note: Use gross wages when available and net wages only when gross wages are not available. This is done to make it easy to compare earnings in formal and informal sectors.
+Use positive usual weekly hours for wage conversions and estimated annual hours. If usual hours are missing, positive actual hours for the same job and period may be used as a documented fallback for estimates only. Do not impute either hours field from the other, create separate actual-hours and usual-hours wages, or divide by zero. Use gross wages when available and net wages only when gross wages are not available.
 
 **contract**
 
-contract is a dummy variable that classifies the contract status (yes/no) of any individual with a job (lstatus=1) and is missing otherwise. It indicates whether a person has a signed (formal and written – not verbal) contract, regardless of duration. The variable is constructed for all persons administered this module in each questionnaire. Two categories after harmonization:
+contract is a dummy variable that classifies the contract status (yes/no) of any individual with a job (lstatus_13=1) and is missing otherwise. It indicates whether a person has a signed (formal and written – not verbal) contract, regardless of duration. The variable is constructed for all persons administered this module in each questionnaire. Two categories after harmonization:
 
 - 0 = No
 - 1 = Yes
 
 **healthins**
 
-healthins is a dummy variable that classifies the health insurance status (yes/no) of any individual with a job (lstatus=1) and is missing otherwise. Variable is constructed for all persons administered this module in each questionnaire. However, this variable is only constructed if there is an explicit question about health insurance provided by the job. Two categories after harmonization:
+healthins is a dummy variable that classifies the health insurance status (yes/no) of any individual with a job (lstatus_13=1) and is missing otherwise. Variable is constructed for all persons administered this module in each questionnaire. However, this variable is only constructed if there is an explicit question about health insurance provided by the job. Two categories after harmonization:
 - 0 = No
 - 1 = Yes
 
 **socialsec**
 
-socialsec is a dummy variable that classifies the social security status (yes/no) of any individual with a job (lstatus=1) and is missing otherwise. Variable is constructed for all persons administered this module in each questionnaire. For this reason, the lower age cutoff (and perhaps upper age cutoff) at which information is collected will vary from country to country. However, this variable is only constructed if there is an explicit question about pension plans or social security. Two categories after harmonization:
+socialsec is a dummy variable that classifies the social security status (yes/no) of any individual with a job (lstatus_13=1) and is missing otherwise. Variable is constructed for all persons administered this module in each questionnaire. For this reason, the lower age cutoff (and perhaps upper age cutoff) at which information is collected will vary from country to country. However, this variable is only constructed if there is an explicit question about pension plans or social security. Two categories after harmonization:
 
 - 0 = No
 - 1 = Yes
 
 **union**
 
-union is a dummy variable that classifies the union membership status (yes/no) of any individual with a job (lstatus=1) and is missing otherwise. Variable is constructed for all persons administered this module in each questionnaire. For this reason, the lower age cutoff (and perhaps upper age cutoff) at which information is collected will vary from country to country. However, this variable is only constructed if there is an explicit question about trade unions. Two categories after harmonization:
+union is a dummy variable that classifies the union membership status (yes/no) of any individual with a job (lstatus_13=1) and is missing otherwise. Variable is constructed for all persons administered this module in each questionnaire. For this reason, the lower age cutoff (and perhaps upper age cutoff) at which information is collected will vary from country to country. However, this variable is only constructed if there is an explicit question about trade unions. Two categories after harmonization:
 
 - 0 = No
 - 1 = Yes
@@ -482,7 +585,7 @@ firmsize_u specifies the upper bracket of the firm size. The variable is constru
 
 **empstat_2**
 
-empstat_2 is a categorical variable that specifies employment status of the secondary job with reference period of last 7 days of any individual with a job (lstatus=1) and is missing otherwise. The variable is constructed for all individuals. For this reason, the lower age cutoff (and perhaps upper age cutoff) at which information is collected will vary from country to country.
+empstat_2 is a categorical variable that specifies employment status of the secondary job in the last 7 days. It is eligible when `lstatus_13 == 1` and the source supports a distinct secondary job; it is missing otherwise. Do not copy the primary-job status or apply the ICLS-13-only proxy to this field.
 
 The definitions are taken from the International Labor Organization’s Classification of Status in Employment with some revisions to take into account the data available. Five categories after harmonization:
 
@@ -516,7 +619,7 @@ Other, workers not classifiable by status include those for whom insufficient re
 
 **ocusec_2**
 
-ocusec_2 is a categorical variable that specifies the sector of activity in the last 7 days. It classifies the secondary job's sector of activity of any individual with a job (lstatus=1) and is missing otherwise. The variable is constructed for all persons administered this module in each questionnaire.
+ocusec_2 is a categorical variable that specifies the sector of activity in the last 7 days. It classifies the secondary job's sector of activity of any individual with a job (lstatus_13=1) and is missing otherwise. The variable is constructed for all persons administered this module in each questionnaire.
 
 Four categories after harmonization:
 
@@ -545,17 +648,17 @@ Notes: Do not code basis of occupation (ISCO) or industry (ISIC) codes.
 
 **industry_orig_2**
 
-industry_orig_2 is a string variable that specifies the original industry codes for the second job with reference period of the last 7 days and should correspond to whatever is in the original file with no recoding. Do not put missing values for people below the working age. Other missing values are allowed. It classifies the main job of any individual with a job (lstatus=1) and is missing otherwise.
+`industry_orig_2` stores the original industry code for the secondary job in the last 7 days as a string, without recoding. Leave it missing below `minlaborage`, when `lstatus_13` is not 1 or when the survey does not report a secondary-job industry code.
 
 **industrycat_isic_2**
 
-Code (string variable) of the industry according to the International Standard Industry Classification (ISIC) in the last 7 days for the second job of any individual with a job (lstatus=1) and is missing otherwise. 
+Code (string variable) of the industry according to the International Standard Industry Classification (ISIC) in the last 7 days for the second job of any individual with a job (`lstatus_13 == 1`) and is missing otherwise.
 
-See industrycat_isic for the details.
+Follow `industrycat_isic` for storage. If the second job is classified only to division `01`, store `"0100"`. Do not apply the main-job proxy.
 
 **industrycat10_2**
 
-industrycat10_2 is a categorical variable that specifies the 1-digit industry classification that classifies the second job with reference period of the last 7 days of any individual with a job (lstatus=1) and is missing otherwise. The variable is constructed for all persons administered this module in each questionnaire. The codes for the second job are given here based on the UN International Standard Industrial Classification.
+industrycat10_2 is a categorical variable that specifies the 1-digit industry classification that classifies the second job with reference period of the last 7 days of any individual with a job (lstatus_13=1) and is missing otherwise. The variable is constructed for all persons administered this module in each questionnaire. The codes for the second job are given here based on the UN International Standard Industrial Classification.
 
 Ten categories after harmonization:
 
@@ -595,19 +698,19 @@ occup_orig_2 is a string variable that specifies the original occupation code in
 
 **occup_isco_2**
 
-Code (string variable) of the occupation according to the International Standard Classification of Occupations (ISCO) in the last 7 days for the second job of any individual with a job (lstatus=1) and is missing otherwise. 
+Code (string variable) of the occupation according to the International Standard Classification of Occupations (ISCO) in the last 7 days for the second job of any individual with a job (`lstatus_13 == 1`) and is missing otherwise.
 
-See occup_isco for the details.
+Follow `occup_isco` for storage. If the second job is classified only to sub-major group `63`, store `"6300"`. Do not apply the main-job proxy.
 
 **occup_skill_2**
 
-Categorical code for the broad skill level of workers at the second job in the last 7 days of any individual with a job (lstatus=1) and is missing otherwise.
+Categorical code for the broad skill level of workers at the second job in the last 7 days of any individual with a job (lstatus_13=1) and is missing otherwise.
 
 See occup_skill for details.
 
 **occup_2**
 
-occup_2 is a categorical variable that specifies the 1-digit occupation classification. It classifies the second job of any individual with a job (lstatus=1) and is missing otherwise. This variable is constructed for all persons administered this module in each questionnaire. Most surveys collect detailed information and then code it, without keeping the original data. No attempt has been made to correct or check the original coding. The classification is based on the International Standard Classification of Occupations (ISCO). In the case of different classifications, re-coding has been done to best match the ISCO.
+occup_2 is a categorical variable that specifies the 1-digit occupation classification. It classifies the second job of any individual with a job (lstatus_13=1) and is missing otherwise. This variable is constructed for all persons administered this module in each questionnaire. Most surveys collect detailed information and then code it, without keeping the original data. No attempt has been made to correct or check the original coding. The classification is based on the International Standard Classification of Occupations (ISCO). In the case of different classifications, re-coding has been done to best match the ISCO.
 
 Eleven categories after harmonization:
 
@@ -625,7 +728,7 @@ Eleven categories after harmonization:
 
 **wage_no_compen_2**
 
-wage_no_compen_2 is a continuous variable that specifies the last wage payment in local currency of any individual (lstatus=1 & empstat=1) in its secondary occupation and is missing otherwise. The wage should come from the second job, in other words, the job that the person dedicated the second most amount of time in the week preceding the survey. This excludes tips, bonuses, other compensation such as dwellings or clothes, and other payments. The variable is constructed for all persons administered this module in each questionnaire. For this reason, the lower age cutoff (and perhaps upper age cutoff) will vary from country to country. 
+wage_no_compen_2 is a continuous variable that specifies the last wage payment in local currency for the secondary occupation. It is eligible when `lstatus_13 == 1` and `empstat_2 == 1`, and is missing otherwise. The wage comes from the second job identified for the 7-day reference period. This excludes tips, bonuses, other compensation such as dwellings or clothes, and other payments.
 
 Notes:
 
@@ -636,7 +739,7 @@ Notes:
 
 **unitwage_2**
 
-unitwage_2 is a categorical variable that specifies the time reference for the wage_no_compen_2 variable. It specifies the time unit measurement for the wages for the secondary job of any individual (lstatus=1 & empstat=1) and is missing otherwise.
+unitwage_2 is a categorical variable that specifies the time reference for the wage_no_compen_2 variable. It specifies the time unit measurement for the wages for the secondary job of any individual (`lstatus_13 == 1` and `empstat_2 == 1`) and is missing otherwise.
 
 Ten categories after harmonization:
 
@@ -651,26 +754,17 @@ Ten categories after harmonization:
 - 9 = Hourly
 - 10 = Other
 
-**whours_2**
+**whours_act_2** and **whours_usu_2**
 
-whours_2 is a continuous variable that specifies the hours of work in last week for the second job with reference period of the last 7 days of any individual with a job (lstatus=1) and is missing otherwise. 
-
-The second job defined as that occupation that the person dedicated the second most amount of time to over the past week. The variable is constructed for all persons administered this module in each questionnaire. The lower age cutoff (and perhaps upper age cutoff) at which information is collected will vary from country to country. 
-
-Notes:
-
-- If the respondent was absent from the job in the week preceeding the survey due to holidays, vacation, or sick leave, then record the time worked in the previous 7 days that the person worked.
-- Sometimes the questions are phrased as, “on average, how many hours a week do you work?”.
-- For individuals who only give information on how many hours they work per day and no information on number of days worked a week, multiply the hours by 5 days.
-- In the case of a question that has hours worked per month, divide by 4.3 to get weekly hours.
+These fields describe the secondary job over the 7-day reference period. `whours_act_2` records hours actually worked in a specifically identified reference week; confirmed absence for the full week is zero. `whours_usu_2` records the job's normal weekly hours. A previous-worked-week answer is not actual hours for the survey reference week, and average or normal hours are not actual hours. Apply the same unit-conversion and missing-value rules as for the primary-job hours.
 
 **wmonths_2**
 
-wmonths_2 is a continuous variable that specifies the number of months worked in the last 12 months for the secondary job of any individual with a job (lstatus=1) and is missing otherwise. The secondary job is defined as that occupation in which the person dedicated less time than the primary job over the past week. The variable is constructed for all persons administered this module in each questionnaire.
+When `lstatus_13 == 1`, record the months worked during the last 12 months in the secondary job identified over the last 7 days. Leave `wmonths_2` missing if the secondary job or months worked are not established.
 
 **wage_total_2**
 
-wage_total_2 is a continuous variable that specifies the annualized wage payment (regular wage plus bonuses, in-kind, compensation, etc.) in local currency of any individual (lstatus=1 & empstat=1) in its secondary occupation and is missing otherwise. The wage should come from the secondary job, in other words, the job that the person dedicated the second most amount of time in the week preceding the survey. This wage includes tips, compensations such as bonuses, dwellings or clothes, and other payments. wage_total_2 should be equal to wage_no_compen_2 in case there are no bonuses, tips etc. offered as part of the job. The variable is constructed for all persons administered this module in each questionnaire. For this reason, the lower age cutoff (and perhaps upper age cutoff) will vary from country to country. 
+wage_total_2 is the annualized wage payment (regular wage plus bonuses, in-kind compensation, etc.) for the secondary job identified for the 7-day reference period. It is eligible when `lstatus_13 == 1` and `empstat_2 == 1`, and is missing otherwise. It should equal `wage_no_compen_2` when the job has no bonuses, tips or other compensation.
 
 Notes:
 
@@ -707,7 +801,7 @@ t_wage_others is a continuous variable that specifies the annualized wage in all
 
 t_hours_total is a continuous variable that specifies the hours of work in last 12 months in all jobs including primary, secondary and others.
 
-If the number of months worked is missing, the harmonizer may assume that the person worked the whole year inputting the “average, commonly hours worked” (i.e., using usually worked hours instead of actual). Moreover, the harmonizer may assume that the person worked the whole year in this job (multiply monthly data by 12, weekly data by 48). Thus, the variable functions as an upper bound.
+Use positive usual weekly hours from the matching `whours_usu` field for each job and period. If usual hours are missing, positive actual hours from the matching `whours_act` field may be used as a documented fallback for estimates only. Do not impute one field from the other or divide by zero. If the number of months worked is missing, a documented whole-year assumption (monthly data multiplied by 12, weekly data by 48) functions as an upper bound.
 
 **t_wage_nocompen_total**
 
@@ -723,44 +817,18 @@ If the number of months worked in this job is missing the harmonizer may assume 
 
 ### Labor status, 12-month reference period
 
-**lstatus_year**
-
-lstatus_year is an individual’s labor status in the last 12 months. The Value must be missing for individuals less than the required age (minlaborage).
-
-Three categories are used after harmonization:
-
-- 1 = Employed
-- 2 = Unemployed
-- 3 = Not-in-labor force
-
-All persons are considered active in the labor force if they presently have a job (formal or informal, i.e., employed) or do not have a job but are actively seeking work (i.e., unemployed).
-
-- 1 = Employed
-
-Employed is defined as anyone who performed qualifying employment at any point during the last 12 months under the ICLS resolution used by the survey.
-
-- 2 = Unemployed
-
-A person with no employment during the year is classified as unemployed only when annual job-search and availability information supports that classification. A future starter may be classified as unemployed when the source establishes the applicable start-date and availability conditions.
-
-- 3 = Not-in-labor force
-
-A person with no employment during the year is classified as not-in-labor force only when the annual questionnaire information supports that distinction from unemployment.
-
-Many surveys identify only whether a person worked during the year. In that case, code established workers as `lstatus_year = 1` and leave nonworkers missing because codes 2 and 3 cannot be distinguished defensibly. Do not force all nonworkers into either category. When a direct annual status variable exists, compare it with the component-built result and escalate when more than 10 records differ in any group.
-
-For further details, please see the definition of `lstatus` (7 day recall).
+The annual status measures are `lstatus_13_year` and `lstatus_19_year`, using the same codes and independent framework-specific definitions as their 7-day counterparts. Each must be missing below `minlaborage`. Code 1 when qualifying work occurred at any point in the year. Apply the same evidence rule to own-use production: a "No" to market farming in the last 12 months does not establish whether the person farmed for own consumption during that period. Classify nonworkers as unemployed or outside the labour force only when annual search and availability information supports that distinction. If the survey establishes only whether someone worked, leave nonworkers missing.
 
 **potential_lf_year**
 
-Codifies whether the person is not in the labour force over the past year (lstatus_year=3, missing otherwise) but could potentially be they are i) available but not searching or ii) searching but not immediately available to work. The codes are:
+Codifies whether a person outside the labour force under either annual status measure is i) available but not searching or ii) searching but not immediately available to work. It is missing when neither `lstatus_13_year` nor `lstatus_19_year` is 3, or when the source does not establish the answer. The codes are:
 
 - 0 = No (not potentially in the labour force)
 - 1 = Yes
 
 **underemployment_year**
 
-Codifies whether the person was in the labour force and working in the past 12 months (lstatus_year=1, missing otherwise) but would take on more jobs or more hours at their job if possible/available. The codes are:
+Codifies whether the person was employed under either annual status measure and, according to the source, would take on more jobs or hours if possible/available. It is missing when neither `lstatus_13_year` nor `lstatus_19_year` is 1, or when the source does not establish the answer. The codes are:
 
 - 0 = No (not underemployed)
 - 1 = Yes
@@ -769,23 +837,24 @@ See details under `underemployment` (7 day recall) for more details.
 
 **nlfreason_year**
 
-nlfreason_year is the reason an individual was not in the labor force in the last 12 months. This variable is constructed for all those who are not presently employed and are not looking for work (lstatus_year=3) and missing otherwise.
+nlfreason_year is the self-reported main reason an individual was outside the labour force in the last 12 months. Retain the answer when either annual status measure is 3 and the source reports a reason; otherwise leave it missing. Do not infer the reason from age, schooling or family role.
 
-Five categories after harmonization:
+Codes after harmonization:
 
 - 1 = Student (a person currently studying.)
-- 2 = Housewife (a person who takes care of the house, older people, or children) 
+- 2 = Household or care responsibilities
 - 3 = Retired
 - 4 = Disabled (a person who cannot work due to physical conditions) 
 - 5 = Other (a person does not work for any other reason)
+- 9 = Unknown or not reported (explicit source nonresponse only)
 
-Do not put missing values for people below the working age, employed, and unemployed. Other missing values allowed.
+Use 9 only for an explicit unknown, refusal or other nonresponse code. Skips, blanks, unrecorded answers and inseparable "Other/unknown" responses remain missing. Apply the same coding to `nlfreason`.
 
 **unempldur_l_year**
 
 unempldur_l_year is a continuous variable specifying the duration of unemployment in months (lower bracket).
 
-The variable is constructed for all unemployed persons (lstatus_year=2, otherwise missing). If it is specified as continuous in the survey, it records the numbers of months in unemployment. If the ariable is categorical it records the lower boundary of the bracket.
+The variable is constructed when either annual status measure is 2 and the source reports unemployment duration. If continuous, it records the number of months in unemployment; if categorical, it records the lower boundary of the bracket.
 
 Missing values are allowed for everyone who is not unemployed. Other missing values are also allowed.
 
@@ -793,7 +862,7 @@ Missing values are allowed for everyone who is not unemployed. Other missing val
 
 unempldur_u_year is a continuous variable specifying the duration of unemployment in months (upper bracket).
 
-The variable is constructed for all unemployed persons (lstatus_year=2, otherwise missing). If it is specified as continuous in the survey, it records the numbers of months in unemployment. If the variable is categorical it records the upper boundary of the bracket. If the right bracket is open a missing value should be inputted.
+The variable is constructed when either annual status measure is 2 and the source reports unemployment duration. If continuous, it records the number of months in unemployment; if categorical, it records the upper boundary of the bracket. Leave an open upper boundary missing.
 
 Missing values are allowed for everyone who is not unemployed. Other missing values are also allowed. If the duration of unemployment is not reported as a range, but as continuous variables, the unempldur_l_year and unempldur_u_year variables will have the same value. If the high range is open- ended the unempldur_u_year variable will be missing.
 
@@ -801,7 +870,7 @@ Missing values are allowed for everyone who is not unemployed. Other missing val
 
 **empstat_year**
 
-empstat is a categorical variable that specifies the main employment status in the last 12 months of any individual with a job (lstatus_year =1) and is missing otherwise. The variable is constructed for all individuals. For this reason, the lower age cutoff (and perhaps upper age cutoff) at which information is collected will vary from country to country.
+`empstat_year` records employment status in the primary job identified over the last 12 months. Retain reported status when `lstatus_13_year == 1`, even if `lstatus_19_year` differs. Use 4 (self-employed) as a proxy only if the annual main job meets the [own-consumption agriculture rule](#icls-13-only-proxy-for-skipped-job-questions). Otherwise leave unsupported status missing.
 
 The definitions are taken from the International Labor Organization’s Classification of Status in Employment with some revisions to take into account the data available. Five categories after harmonization:
 
@@ -835,7 +904,9 @@ Other, workers not classifiable by status include those for whom insufficient re
 
 **ocusec_year**
 
-ocusec_year is a categorical variable that specifies the sector of activity in the last 12 months. It classifies the main job's sector of activity of any individual with a job (lstatus_year =1) and is missing otherwise. The variable is constructed for all persons administered this module in each questionnaire.
+ocusec_year is a categorical variable that specifies the sector of activity in the last 12 months. It classifies the main job's sector of activity of any individual with a job (lstatus_13_year =1) and is missing otherwise. The variable is constructed for all persons administered this module in each questionnaire.
+
+Under the annual own-consumption agriculture rule, use 2 (Private, NGO) for the skipped sector question.
 
 Four categories after harmonization:
 
@@ -864,17 +935,17 @@ Notes: Do not code basis of occupation (ISCO) or industry (ISIC) codes.
 
 **industry_orig_year**
 
-industry_orig_year is a string variable that specifies the original industry codes in the last 12 months for the main job provided in the survey (the actual question) and should correspond to whatever is in the original file with no recoding. It will contain missing values for people below the working age. Other missing values are allowed. It classifies the main job of any individual with a job (lstatus_year =1) and is missing otherwise
+industry_orig_year is a string variable that specifies the original industry codes in the last 12 months for the main job provided in the survey (the actual question) and should correspond to whatever is in the original file with no recoding. It will contain missing values for people below the working age. Other missing values are allowed. It classifies the main job of any individual with a job (lstatus_13_year =1) and is missing otherwise
 
 **industrycat_isic_year**
 
-Code (string variable) of the industry according to the International Standard Industry Classification (ISIC) in the last 12 months for the main job of any individual with a job (lstatus_year=1) and is missing otherwise. 
+Code (string variable) of the industry according to the International Standard Industry Classification (ISIC) in the last 12 months for the main job of any individual with a job (`lstatus_13_year == 1`) and is missing otherwise.
 
-See industrycat_isic for the details.
+Under the annual own-consumption agriculture rule, store division `01` as `"0100"` for ISIC Rev. 4 only. See `industrycat_isic` for coding conventions.
 
 **industrycat10_year**
 
-industrycat10_year is a categorical variable that specifies the 1-digit industry classification in the last 12 months for the main job of any individual with a job (lstatus_year =1) and is missing otherwise. The variable is constructed for all persons administered this module in each questionnaire. The codes for the main job are given here based on the UN International Standard Industrial Classification. It classifies the main job of any individual with a job (lstatus_year =1) and is missing otherwise
+industrycat10_year is a categorical variable that specifies the 1-digit industry classification in the last 12 months for the main job of any individual with a job (lstatus_13_year =1) and is missing otherwise. The variable is constructed for all persons administered this module in each questionnaire. The codes for the main job are given here based on the UN International Standard Industrial Classification. It classifies the main job of any individual with a job (lstatus_13_year =1) and is missing otherwise
 
 Ten categories after harmonization:
 
@@ -893,7 +964,7 @@ Notes:
 
 - In the case of different classifications (former Soviet Union republics, for example), recoding has been done to best match the ISIC codes.
 - Category 10 is also assigned for unspecified categories or items.
-- If all 10 categories cannot be identified in the questionnaire create this variable as missing and proceed to create industrycat4_year.
+- If the questionnaire cannot distinguish all 10 categories, leave this variable missing and proceed to `industrycat4_year`. Under the annual own-consumption agriculture rule, use 1 (agriculture) even without a detailed ISIC code.
 - For details on how to code different ISIC versions to industrycat10_year see the industrycat10 entry.
 
 **industrycat4_year**
@@ -907,7 +978,7 @@ Four categories after harmonization:
 - 3 = Services
 - 4 = Other
 
-This variable is either created directly from the data (if industry classification does not exist for ten categories) or created from industrycat10_year.
+Under the annual own-consumption agriculture rule, use 1 (agriculture), consistent with `industrycat10_year`.
 
 **occup_orig_year**
 
@@ -915,19 +986,21 @@ occup_orig_year is a string variable that specifies the original occupation code
 
 **occup_isco_year**
 
-Code (string variable) of the occupation according to the International Standard Classification of Occupations (ISCO) in the last 12 months days for the main job of any individual with a job (lstatus_year=1) and is missing otherwise. 
+Code (string variable) of the occupation according to the International Standard Classification of Occupations (ISCO) in the last 12 months for the main job of any individual with a job (`lstatus_13_year == 1`) and is missing otherwise.
 
-See occup_isco for the details.
+Under the annual own-consumption agriculture rule, store sub-major group `63` as `"6300"` for ISCO-08 only. See `occup_isco` for coding conventions.
 
 **occup_skill_year**
 
-Categorical code for the broad skill level of workers at the main job in the last 12 months of any individual with a job (lstatus_year=1) and is missing otherwise.
+Categorical code for the broad skill level of workers at the main job in the last 12 months of any individual with a job (lstatus_13_year=1) and is missing otherwise.
 
-See occup_skill for details.
+The annual own-consumption agriculture proxy `occup_year = 6` implies `occup_skill_year = 2` (medium skill). See `occup_skill` for the full classification.
 
 **occup_year**
 
-occup_year is a categorical variable that specifies the 1-digit occupational classification for the main job in the last 12 months of any individual with a job (lstatus_year =1) and is missing otherwise. This variable is constructed for all persons administered this module in each questionnaire. For this reason, the lower age cutoff (and perhaps upper age cutoff) at which information is collected will vary from country to country. Most surveys collect detailed information and then code it, without keeping the original data, no attempt has been made to correct or check the original coding. The classification is based on the International Standard Classification of Occupations (ISCO). It classifies the main job of any individual with a job (lstatus_year=1) and is missing otherwise.
+Under the annual own-consumption agriculture rule, use 6 (skilled agricultural workers) even without a detailed ISCO code.
+
+occup_year is a categorical variable that specifies the 1-digit occupational classification for the main job in the last 12 months of any individual with a job (lstatus_13_year =1) and is missing otherwise. This variable is constructed for all persons administered this module in each questionnaire. For this reason, the lower age cutoff (and perhaps upper age cutoff) at which information is collected will vary from country to country. Most surveys collect detailed information and then code it, without keeping the original data, no attempt has been made to correct or check the original coding. The classification is based on the International Standard Classification of Occupations (ISCO). It classifies the main job of any individual with a job (lstatus_13_year=1) and is missing otherwise.
 
 Eleven categories after harmonization:
 
@@ -945,7 +1018,7 @@ Eleven categories after harmonization:
 
 **wage_no_compen_year**
 
-wage_no_compen_year is a continuous variable that specifies the last wage payment in local currency of any individual (lstatus_year =1 & empstat_year =1) in its primary occupation at the reference period reported in the survey and it is missing otherwise. The wage should come from the main job, in other words, the job that the person dedicated most time in the 12 months preceding the survey. This excludes tips, bonuses, other compensation such as dwellings or clothes, and other payments. The variable is constructed for all persons administered this module in each questionnaire. For this reason, the lower age cutoff (and perhaps upper age cutoff) will vary from country to country. 
+wage_no_compen_year is the last wage payment in local currency for the primary occupation identified over the last 12 months. It is eligible when `lstatus_13_year == 1` and `empstat_year == 1`, and is missing otherwise. This excludes tips, bonuses, dwellings, clothes and other compensation.
 
 Notes:
 
@@ -956,7 +1029,7 @@ Notes:
 
 **unitwage_year**
 
-unitwage_year is a categorical variable that specifies the time reference for the wage_no_compen_year variable. It specifies the time unit measurement for the wages of any individual (lstatus_year =1 & empstat_year =1) and it is missing otherwise. Acceptable values include:
+unitwage_year is a categorical variable that specifies the time reference for `wage_no_compen_year`. It is eligible when `lstatus_13_year == 1` and `empstat_year == 1`, and is missing otherwise. Acceptable values include:
 
 - 1 = Daily
 - 2 = Weekly
@@ -969,50 +1042,52 @@ unitwage_year is a categorical variable that specifies the time reference for th
 - 9 = Hourly
 - 10 = Other
 
-**whours_year**
+**whours_act_year** and **whours_usu_year**
 
-whours_year is a continuous variable that specifies the hours of work last week for the main job of any individual with a job (lstatus_year =1) and is missing otherwise. The main job defined as that occupation that the person dedicated more time to over the past 12 months. The variable is constructed for all persons administered this module in each questionnaire. 
+Both fields describe the primary job identified over the last 12 months, which may differ from the current job.
 
-Notes:
-
-- Sometimes the questions are phrased as, “on average, how many hours a week do you work?”.
-- For individuals who only give information on how many hours they work per day and no information on number of days worked a week, multiply the hours by 5 days.
-- In the case of a question that has hours worked per month, divide by 4.3 to get weekly hours.
+- `whours_usu_year`: retain usual weekly hours explicitly reported for that job, **even if it ended before the interview**.
+- `whours_act_year`: record hours actually worked only if the survey identifies a specific reference week in which the person held that job. If the job ended before that week, leave actual hours missing, not zero. Do not substitute a previous week worked or the hours of a different job.
 
 **wmonths_year**
 
-wmonths_year is a continuous variable that specifies the number of months worked in the last 12 months for the main job of any individual with a job (lstatus_year =1) and is missing otherwise. The main job is defined as that occupation that the person dedicated more time to over the past 12 months. The variable is constructed for all persons administered this module in each questionnaire.
+When `lstatus_13_year == 1`, record the months worked during the last 12 months in the job on which the person spent the most time over that period. Leave `wmonths_year` missing if the annual employment or months worked are not established.
+
+**Example: a change of jobs.** A respondent spent 10 months in a factory and the last 2 months in a new job. The factory was the main job over the year, but the new job was the main job last week. The respondent reports usually working 40 hours per week at the factory. The survey asks about actual hours only for last week.
+
+- For the factory, record `wmonths_year = 10` and `whours_usu_year = 40`. Leave `whours_act_year` missing because the factory job ended before last week. Leave `job_tenure_l_year` and `job_tenure_u_year` missing because the job ended before the interview.
+- For the new job, record `wmonths = 2` and, if it started exactly two months ago and is still held, `job_tenure_l = job_tenure_u = 2`. Record last week's actual hours in `whours_act` only for that job.
 
 **wage_total_year**
 
-wage_total_year is a continuous variable that specifies the annualized wage payment (regular wage plus bonuses, in-kind, compensation, etc.) for the primary occupation in local currency of any individual (lstatus_year =1 & empstat_year =1) and is missing otherwise. The wage should come from the main job, in other words, the job that the person dedicated most time in the year preceding the survey. This wage includes tips, compensations such as bonuses, dwellings or clothes, and other payments. wage_total_year should be equal to wage_no_compen_year in case there are no bonuses, tips etc. offered as part of the job. The variable is constructed for all persons administered this module in each questionnaire. The annualization of the wage_total_year should consider the number of months/weeks the persons have been working and receiving this income. Harmonizer should not assume the person has been working the whole year.
+wage_total_year is the annualized wage payment (regular wage plus bonuses, in-kind compensation, etc.) for the primary occupation identified over the last 12 months. It is eligible when `lstatus_13_year == 1` and `empstat_year == 1`, and is missing otherwise. It should equal `wage_no_compen_year` when there are no bonuses, tips or other compensation. Do not assume the person worked or received income for the whole year.
 
 For an example on how to annualize wage see 5.2.2 Primary Employment last 7-days variable wage_total (Example: Creation of wage_total when there are no bonuses nor other compensations).
 
 **contract_year**
 
-contract_year is a dummy variable that classifies the contract status (yes/no) of any individual with a job (lstatus_year =1) and is missing otherwise. It indicates whether a person has a signed (formal) contract, regardless of duration. The variable is constructed for all persons administered this module in each questionnaire. Two categories after harmonization:
+contract_year is a dummy variable that classifies the contract status (yes/no) of any individual with a job (lstatus_13_year =1) and is missing otherwise. It indicates whether a person has a signed (formal) contract, regardless of duration. The variable is constructed for all persons administered this module in each questionnaire. Two categories after harmonization:
 
 - 0 = No
 - 1 = Yes
 
 **healthins_year**
 
-healthins_year is a dummy variable that classifies the health insurance status (yes/no) of any individual with a job (lstatus_year =1) and is missing otherwise. Variable is constructed for all persons administered this module in each questionnaire. However, this variable is only constructed if there is an explicit question about health insurance provided by the job. Two categories after harmonization:
+healthins_year is a dummy variable that classifies the health insurance status (yes/no) of any individual with a job (lstatus_13_year =1) and is missing otherwise. Variable is constructed for all persons administered this module in each questionnaire. However, this variable is only constructed if there is an explicit question about health insurance provided by the job. Two categories after harmonization:
 
 - 0 = No
 - 1 = Yes
 
 **socialsec_year**
 
-socialsec_year is a dummy variable that classifies the social security status (yes/no) of any individual with a job (lstatus_year =1) and is missing otherwise. Variable is constructed for all persons administered this module in each questionnaire. For this reason, the lower age cutoff (and perhaps upper age cutoff) at which information is collected will vary from country to country. However, this variable is only constructed if there is an explicit question about pension plans or social security. Two categories after harmonization:
+socialsec_year is a dummy variable that classifies the social security status (yes/no) of any individual with a job (lstatus_13_year =1) and is missing otherwise. Variable is constructed for all persons administered this module in each questionnaire. For this reason, the lower age cutoff (and perhaps upper age cutoff) at which information is collected will vary from country to country. However, this variable is only constructed if there is an explicit question about pension plans or social security. Two categories after harmonization:
 
 - 0 = No
 - 1 = Yes
 
 **union_year**
 
-union_year is a dummy variable that classifies the union membership status (yes/no) of any individual with a job (lstatus_year =1) and is missing otherwise. Variable is constructed for all persons administered this module in each questionnaire. For this reason, the lower age cutoff (and perhaps upper age cutoff) at which information is collected will vary from country to country. However, this variable is only constructed if there is an explicit question about trade unions. Two categories after harmonization:
+union_year is a dummy variable that classifies the union membership status (yes/no) of any individual with a job (lstatus_13_year =1) and is missing otherwise. Variable is constructed for all persons administered this module in each questionnaire. For this reason, the lower age cutoff (and perhaps upper age cutoff) at which information is collected will vary from country to country. However, this variable is only constructed if there is an explicit question about trade unions. Two categories after harmonization:
 
 - 0 = No
 - 1 = Yes
@@ -1029,7 +1104,7 @@ firmsize_u_year specifies the upper bracket of the firm size. The variable is co
 
 **empstat_2_year**
 
-empstat_2_year is a categorical variable that specifies employment status of the secondary job with reference period of last 12 months of any individual with a job (lstatus_year =1) and is missing otherwise. The variable is constructed for all individuals. For this reason, the lower age cutoff (and perhaps upper age cutoff) at which information is collected will vary from country to country.
+empstat_2_year specifies the employment status of a distinct secondary job identified over the last 12 months. It is eligible when `lstatus_13_year == 1` and supported by the source, and is missing otherwise. Do not copy primary-job answers or apply the ICLS-13-only proxy to this field.
 
 The definitions are taken from the International Labor Organization’s Classification of Status in Employment with some revisions to take into account the data available. Five categories after harmonization:
 
@@ -1063,7 +1138,7 @@ Other, workers not classifiable by status include those for whom insufficient re
 
 **ocusec_2_year**
 
-ocusec_2_year is a categorical variable that specifies the sector of activity in the last 12 months. It classifies the secondary job's sector of activity of any individual with a job (lstatus_year =1) and is missing otherwise. The variable is constructed for all persons administered this module in each questionnaire.
+ocusec_2_year is a categorical variable that specifies the sector of activity in the last 12 months. It classifies the secondary job's sector of activity of any individual with a job (lstatus_13_year =1) and is missing otherwise. The variable is constructed for all persons administered this module in each questionnaire.
 
 Four categories after harmonization:
 
@@ -1092,17 +1167,17 @@ Notes: Do not code basis of occupation (ISCO) or industry (ISIC) codes.
 
 **industry_orig_2_year**
 
-industry_orig_2_year is a string variable that specifies the original industry codes for the second job with reference period of the last 12 months and should correspond to whatever is in the original file with no recoding. Do not put missing values for people below the working age. Other missing values are allowed. It classifies the main job of any individual with a job (lstatus_year=1) and is missing otherwise.
+`industry_orig_2_year` stores the original industry code for the secondary job in the last 12 months as a string, without recoding. Leave it missing below `minlaborage`, when `lstatus_13_year` is not 1 or when the survey does not report an annual secondary-job industry code.
 
-**industry_isic_2_year**
+**industrycat_isic_2_year**
 
-Code (string variable) of the industry according to the International Standard Industry Classification (ISIC) in the last 12 months for the second job of any individual with a job (lstatus_year=1) and is missing otherwise. 
+Code (string variable) of the industry according to the International Standard Industry Classification (ISIC) in the last 12 months for the second job of any individual with a job (`lstatus_13_year == 1`) and is missing otherwise.
 
-See industrycat_isic for the details.
+Follow `industrycat_isic` for storage. If the annual second job is classified only to division `01`, store `"0100"`. Do not apply the main-job proxy.
 
 **industrycat10_2_year**
 
-industrycat10_2_year is a categorical variable that specifies the 1-digit industry classification that classifies the second job with reference period of the last 12 months of any individual with a job (lstatus_year =1) and is missing otherwise. The variable is constructed for all persons administered this module in each questionnaire. The codes for the second job are given here based on the UN International Standard Industrial Classification.
+industrycat10_2_year is a categorical variable that specifies the 1-digit industry classification that classifies the second job with reference period of the last 12 months of any individual with a job (lstatus_13_year =1) and is missing otherwise. The variable is constructed for all persons administered this module in each questionnaire. The codes for the second job are given here based on the UN International Standard Industrial Classification.
 
 Ten categories after harmonization:
 
@@ -1142,19 +1217,19 @@ occup_orig_2_year is a string variable that specifies the original occupation co
 
 **occup_isco_2_year**
 
-Code (string variable) of the occupation according to the International Standard Classification of Occupations (ISCO) for the second job of any individual with a job in the last 12 months (lstatus_year=1) and is missing otherwise. 
+Code (string variable) of the occupation according to the International Standard Classification of Occupations (ISCO) for the second job of any individual with a job in the last 12 months (`lstatus_13_year == 1`) and is missing otherwise.
 
-See occup_isco for the details.
+Follow `occup_isco` for storage. If the annual second job is classified only to sub-major group `63`, store `"6300"`. Do not apply the main-job proxy.
 
 **occup_skill_2_year**
 
-Categorical code for the broad skill level of workers at the second job in the last 12 months of any individual with a job (lstatus_year=1) and is missing otherwise.
+Categorical code for the broad skill level of workers at the second job in the last 12 months of any individual with a job (lstatus_13_year=1) and is missing otherwise.
 
 See occup_skill for details.
 
 **occup_2_year**
 
-occup_2_year is a categorical variable that specifies the 1-digit occupation classification. It classifies the second job of any individual with a job (lstatus_year =1) and is missing otherwise. This variable is constructed for all persons administered this module in each questionnaire. Most surveys collect detailed information and then code it, without keeping the original data. No attempt has been made to correct or check the original coding. The classification is based on the International Standard Classification of Occupations (ISCO). In the case of different classifications, re-coding has been done to best match the ISCO.
+occup_2_year is a categorical variable that specifies the 1-digit occupation classification. It classifies the second job of any individual with a job (lstatus_13_year =1) and is missing otherwise. This variable is constructed for all persons administered this module in each questionnaire. Most surveys collect detailed information and then code it, without keeping the original data. No attempt has been made to correct or check the original coding. The classification is based on the International Standard Classification of Occupations (ISCO). In the case of different classifications, re-coding has been done to best match the ISCO.
 
 Eleven categories after harmonization:
 
@@ -1172,7 +1247,7 @@ Eleven categories after harmonization:
 
 **wage_no_compen_2_year**
 
-wage_no_compen_2_year is a continuous variable that specifies the last wage payment in local currency of any individual (lstatus_year =1 & empstat_year =1) in its secondary occupation and is missing otherwise. The wage should come from the second job, in other words, the job that the person dedicated the second most amount of time in the week preceding the survey. This excludes tips, bonuses, other compensation such as dwellings or clothes, and other payments. The variable is constructed for all persons administered this module in each questionnaire. For this reason, the lower age cutoff (and perhaps upper age cutoff) will vary from country to country. 
+wage_no_compen_2_year is the last wage payment in local currency for the secondary occupation identified over the last 12 months. It is eligible when `lstatus_13_year == 1` and `empstat_2_year == 1`, and is missing otherwise. This excludes tips, bonuses, dwellings, clothes and other compensation.
 
 Notes:
 
@@ -1183,7 +1258,7 @@ Notes:
 
 **unitwage_2_year**
 
-unitwage_2_year is a categorical variable that specifies the time reference for the wage_no_compen_2_year variable. It specifies the time unit measurement for the wages for the secondary job of any individual (lstatus_year =1 & empstat_year =1) and is missing otherwise.
+unitwage_2_year is a categorical variable that specifies the time reference for `wage_no_compen_2_year`. It is eligible when `lstatus_13_year == 1` and `empstat_2_year == 1`, and is missing otherwise.
 
 Ten categories after harmonization:
 
@@ -1198,23 +1273,17 @@ Ten categories after harmonization:
 - 9 = Hourly
 - 10 = Other
 
-**whours_2_year**
+**whours_act_2_year** and **whours_usu_2_year**
 
-whours_2_year is a continuous variable that specifies the hours of work in last week for the second job with reference period of the last 12 months of any individual with a job (lstatus_year =1) and is missing otherwise. The second job defined as that occupation that the person dedicated the second most amount of time to over the past year. The variable is constructed for all persons administered this module in each questionnaire. The lower age cutoff (and perhaps upper age cutoff) at which information is collected will vary from country to country. 
-
-Notes:
-
-- Sometimes the questions are phrased as, “on average, how many hours a week do you work?”.
-- For individuals who only give information on how many hours they work per day and no information on number of days worked a week, multiply the hours by 5 days.
-- In the case of a question that has hours worked per month, divide by 4.3 to get weekly hours.
+Apply the same rules to the secondary job identified over the last 12 months. Retain explicitly reported usual weekly hours in `whours_usu_2_year` even if the job has ended. Record `whours_act_2_year` only for a specific reference week in which the person held that job. A job that ended before that week has missing actual hours, not zero. Do not infer weekly hours from annual totals or substitute a previous week worked.
 
 **wmonths_2_year**
 
-wmonths_2_year is a continuous variable that specifies the number of months worked in the last 12 months for the secondary job of any individual with a job (lstatus_year =1) and is missing otherwise. The secondary job is defined as that occupation in which the person dedicated less time than the primary job over the past year. The variable is constructed for all persons administered this module in each questionnaire.
+When `lstatus_13_year == 1`, record the months worked in the annual secondary job during the last 12 months, even if the job has ended. Leave `wmonths_2_year` missing if the job or months worked are not established. If the job ended before the interview, leave `job_tenure_l_2_year` and `job_tenure_u_2_year` missing.
 
 **wage_total_2_year**
 
-wage_total_2_year is a continuous variable that specifies the annualized wage payment (regular wage plus bonuses, in-kind, compensation, etc.) in local currency of any individual (lstatus_year =1 & empstat_year =1) in its secondary occupation and is missing otherwise. The wage should come from the secondary job, in other words, the job that the person dedicated the second most amount of time in the year preceding the survey. This wage includes tips, compensations such as bonuses, dwellings or clothes, and other payments. wage_total_2_year should be equal to wage_no_compen_2_year in case there are no bonuses, tips etc. offered as part of the job. The variable is constructed for all persons administered this module in each questionnaire. For this reason, the lower age cutoff (and perhaps upper age cutoff) will vary from country to country. 
+wage_total_2_year is the annualized wage payment (regular wage plus bonuses, in-kind compensation, etc.) for the secondary occupation identified over the last 12 months. It is eligible when `lstatus_13_year == 1` and `empstat_2_year == 1`, and is missing otherwise. It should equal `wage_no_compen_2_year` when there are no bonuses, tips or other compensation. Do not assume the job lasted or paid income for the whole year.
 
 Notes:
 
@@ -1251,7 +1320,7 @@ t_wage_others_year is a continuous variable that specifies the annual wage in al
 
 t_hours_total_year is a continuous variable that specifies the hours of work in last 12 months in all jobs including primary, secondary and others.
 
-If the number of months worked is missing, the harmonizer may assume that the person worked the whole year inputting the “average, commonly hours worked” (i.e., using usually worked hours instead of actual). Moreover, the harmonizer may assume that the person worked the whole year in this job (multiply monthly data by 12, weekly data by 48). Thus, the variable functions as an upper bound.
+Use positive usual weekly hours from the matching annual `whours_usu` field for each job. If usual hours are missing, positive actual hours from the matching annual `whours_act` field may be used as a documented fallback for estimates only. Apply `_2_year` fields to secondary jobs. Do not impute one field from the other or divide by zero. If months worked are missing, a documented whole-year assumption (monthly data multiplied by 12, weekly data by 48) functions as an upper bound.
 
 **t_wage_nocompen_total_year**
 
@@ -1283,7 +1352,11 @@ Note: Use gross wages when available and net wages only when gross wages are not
 
 laborincome is a continuous variable that specifies the total annualized individual labor income in all jobs including primary, secondary and others regardless of their period of reference. This income includes tips, compensations such as bonuses, dwellings or clothes, and other payments. This variable should be used as the total annual labor income of an individual.
 
-## Lessons Learned and Challenges
+## Legacy V01 Quality Check Notes
+
+The checks below document V01 variable names and are retained as historical notes, not as a V02 validation specification. Quality-check redesign and published survey updates are outside the V02 scope; do not copy these checks into a V02 workflow without a separate redesign.
+
+### Lessons Learned and Challenges
 
 For any variable not collected in a country, the variable should be created and left as missing (.) in the final harmonized file.
 
@@ -1354,137 +1427,138 @@ firmsize_u < firmsize_l
 
 ## Overview of Variables
 
-| Module | Variable name | Variable label | Notes |
-|--------|---------------|----------------|-------|
-| Labor | minlaborage | Labor module application age |  |
-| Labor | lstatus | Labor status (7-day ref period) | In some GMD harmonizations (not in their dictionaries) this is given as lstatus_7. In general, the 7 day reference ones are then for example ocusec_7 and ocusec_2. This is then not neat with ocusec_year, ocusec_year_2. Either ocusec_week, ocusec_year or ocusec_7, ocusec_365. |
-| Labor | potential_lf | Potential labour force (7-day ref period) | A binary indicator taking a value only if the person is not in the labour force (missing if in LF or unemployed). Codes 1 if i) available but not searching or ii) searching but not immediately available to work. Codes 0 otherwise. |
-| Labor | underemployment | Underemployment (7-day ref period) | A binary indicator taking value only if the person is in the labour force and working (missing if not or unemployed). Codes 1 if person would take on more jobs or more hours at their job if possible/available, 0 otherwise. |
-| Labor | nlfreason | Reason not in the labor force (7-day ref period) |  |
-| Labor | unempldur_l | Unemployment duration (months) lower bracket (7-day ref period) |  |
-| Labor | unempldur_u | Unemployment duration (months) upper bracket (7-day ref period) |  |
+The V02 labor fields are listed below. References to the [own-consumption agriculture proxy](#icls-13-only-proxy-for-skipped-job-questions) apply only to skipped main-job questions, never to other own-use activities or secondary jobs.
 
 | Module | Variable name | Variable label | Notes |
 |--------|---------------|----------------|-------|
-| Labor | empstat | Employment status, primary job (7-day ref period) | |
-| Labor | ocusec | Sector of activity, primary job (7-day ref period) | NGOs were classified in I2D2 as public sector, switched to private. |
-| Labor | industry_orig | Original industry code, primary job (7-day ref period) | |
-| Labor | industrycat_isic | ISIC code of the classification, primary job (7-day ref period) | Code of ISIC - 4 for example is Q - Human health and social work activities 86 Human health activities 861 8610 Hospital activities 8620 Medical dental practice activities The four options would be coded as "Q", 8600, 8610, 8620 respectively. |
-| Labor | industrycat10 | 1-digit industry classification, primary job (7-day ref period) | |
-| Labor | industrycat4 | 4-category industry classification, primary job (7-day ref period) | |
-| Labor | occup_orig | Original occupational classification, primary job (7-day ref period) | |
-| Labor | occup_isco | ISCO code of the classification, primary job (7-day ref period) | ISCO-08 codes are 8 Plant and machine operators, and assemblers 81 Stationary plant machine operators 811 Mining and mineral processing plant operators 8111 Miners and quarriers Given the level of detail available, this are to be coded as 8000, 8100, 8110, and 8111 respectively. |
-| Labor | occup_skill | Skill level based on ISCO standard | https://ilostat.ilo.org/resources/concepts-and-definitions/classification-occupation/ |
-| Labor | occup | 1 digit occupational classification, primary job (7-day ref period) | |
-| Labor | wage_no_compen | Last wage payment, primary job, excl. bonuses, etc. (7-day ref period) | |
-| Labor | unitwage | Time unit of last wages payment, primary job (7-day ref period) | |
-| Labor | whours | Hours of work in last week, primary job (7-day ref period) | |
-| Labor | wmonths | Months worked in the last 12 months, primary job (7-day ref period) | This definition may appear confusing since it is months out of the past 12 months of work for the 7 day recall and there is a wmonths_year variable for the 12 month recall. It is not clearly defined in the guidelines, yet I would read it as the number of months in the main job for the 7 day recall job, which would be fewer than the wmonths_year number if the person switched jobs say 2 months ago, had the previous one since over a year. |
-| Labor | wage_total | Annualized total wage, primary job (7-day ref period) | |
-| Labor | contract | Contract (7-day ref period) | |
-| Labor | healthins | Health insurance (7-day ref period) | |
-| Labor | socialsec | Social security (7-day ref period) | |
-| Labor | union | Union membership (7-day ref period) | |
-| Labor | firmsize_l | Firm size (lower bracket), primary job (7-day ref period) | |
-| Labor | firmsize_u | Firm size (upper bracket), primary job (7-day ref period) | |
-
-| Module | Variable name | Variable label | Notes |
-|--------|---------------|----------------|-------|
-| Labor | empstat_2 | Employment status, secondary job (7-day ref period) | |
-| Labor | ocusec_2 | Sector of activity, secondary job (7-day ref period) | |
-| Labor | industry_orig_2 | Original industry code, secondary job (7-day ref period) | |
-| Labor | industrycat_isic_2 | ISIC code of the classification, secondary job (7-day ref period) | See industrycat_isic |
-| Labor | industrycat10_2 | 1 digit industry classification, secondary job (7-day ref period) | |
-| Labor | industrycat4_2 | 4-category industry classification, secondary job (7-day ref period) | |
-| Labor | occup_orig_2 | Original occupational classification, secondary job (7-day ref period) | |
-| Labor | occup_isco_2 | ISCO code of the classification, secondary job (7-day ref period) | See occup_isco |
-| Labor | occup_skill_2 | Skill level based on ISCO standard | https://ilostat.ilo.org/resources/concepts-and-definitions/classification-occupation/ |
-| Labor | occup_2 | 1 digit occupational classification, secondary job (7-day ref period) | |
-| Labor | wage_no_compen_2 | wage payment, secondary job, excl. bonuses, etc. (7-day ref period) | |
-| Labor | unitwage_2 | Time unit of last wages payment, secondary job (7-day ref period) | |
-| Labor | whours_2 | Hours of work in last week, secondary job (7-day ref period) | |
-| Labor | wmonths_2 | Months worked in the last 12 months, secondary job (7-day ref period) | See note on wmonths |
-| Labor | wage_total_2 | Annualized total wage, secondary job (7-day ref period) | |
-| Labor | firmsize_l_2 | Firm size (lower bracket), secondary job (7-day ref period) | |
-| Labor | firmsize_u_2 | Firm size (upper bracket), secondary job (7-day ref period) | |
-
-| Module | Variable name | Variable label | Notes |
-|--------|---------------|----------------|-------|
-| Labor | t_hours_others | Total hours of work in the last 12 months in other jobs excluding the primary and secondary ones | |
-| Labor | t_wage_nocompen_others | Annualized wage in all jobs excluding the primary and secondary ones (excluding tips, bonuses, etc.). | |
-| Labor | t_wage_others | Annualized wage (including tips, bonuses, etc.) in all other jobs excluding the primary and secondary ones. (7 day ref). | |
-
-| Module | Variable name | Variable label | Notes |
-|--------|---------------|----------------|-------|
-| Labor | t_hours_total | Annualized hours worked in all jobs<br>(7-day ref period) | |
-| Labor | t_wage_nocompen_total | Annualized wage in all jobs excl. bonuses, etc.<br>(7-day ref period) | |
-| Labor | t_wage_total | Annualized total wage for all jobs<br>(7-day ref period) | |
-
-| Module | Variable name | Variable label | Notes |
-|--------|---------------|----------------|-------|
-| Labor | lstatus_year | Labor status (12-mon ref period) | |
-| Labor | potential_lf_year | Potential labour force (12-mon ref period) | A binary indicator taking a value only if the person is not in the labour force (missing if in LF or unemployed). Codes 1 if i) available but not searching or ii) searching but not immediately available to work. Codes 0 otherwise. |
-| Labor | underemployment_year | Underemployment (12-mon ref period) | A binary indicator taking value only if the person is in the labour force and working (missing if not or unemployed). Codes 1 if person would take on more jobs or more hours at their job if possible/available, 0 otherwise. |
-| Labor | nlfreason_year | Reason not in the labor force (12-mon ref period) | |
-| Labor | unempldur_l_year | Unemployment duration (months) lower bracket (12-mon ref period) | |
-| Labor | unempldur_u_year | Unemployment duration (months) upper bracket (12-mon ref period) | |
-| Labor | empstat_year | Employment status, primary job (12-mon ref period) | |
-| Labor | ocusec_year | Sector of activity, primary job (12-mon ref period) | |
-| Labor | industry_orig_year | Original industry code, primary job (12-mon ref period) | |
-| Labor | industrycat_isic_year | ISIC code of the classification, primary job (12 month ref period) | See industrycat_isic |
-| Labor | industrycat10_year | 1 digit industry classification, primary job (12-mon ref period) | |
-| Labor | industrycat4_year | 4-category industry classification primary job (12-mon ref period) | |
-| Labor | occup_orig_year | Original occupational classification, primary job (12-mon ref period) | |
-| Labor | occup_isco_year | ISCO code of the classification, primary job (12 month ref period) | See occup_isco |
-| Labor | occup_skill_year | Skill level based on ISCO standard | https://ilostat.ilo.org/resources/concepts-and-definitions/classification-occupation/ |
-| Labor | occup_year | 1 digit occupational classification, primary job (12-mon ref period) | |
-| Labor | wage_no_compen_year | Last wage payment, primary job, excl. bonuses, etc. (12-mon ref period) | |
-| Labor | unitwage_year | Time unit of last wages payment, primary job (12-mon ref period) | |
-| Labor | whours_year | Hours of work in last week, primary job (12-mon ref period) | |
-| Labor | wmonths_year | Months worked in the last 12 months, primary job (12-mon ref period) | |
-| Labor | wage_total_year | Annualized total wage, primary job (12-mon ref period) | |
-| Labor | contract_year | Contract (12-mon ref period) | |
-| Labor | healthins_year | Health insurance (12-mon ref period) | |
-| Labor | socialsec_year | Social security (12-mon ref period) | |
-| Labor | union_year | Union membership (12-mon ref period) | |
-| Labor | firmsize_l_year | Firm size (lower bracket), primary job (12-mon ref period) | |
-| Labor | firmsize_u_year | Firm size (upper bracket), primary job (12-mon ref period) | |
-
-| Module | Variable name | Variable label | Notes |
-|--------|---------------|----------------|-------|
-| Labor | empstat_2_year | Employment status, secondary job (12-mon ref period) | |
-| Labor | ocusec_2_year | Sector of activity, secondary job (12-mon ref period) | |
-| Labor | industry_orig_2_year | Original industry code, secondary job (12-mon ref period) | |
-| Labor | industrycat_isic_2_year | ISIC code of the classification, secondary job (12 month ref period) | See industrycat_isic |
-| Labor | industrycat10_2_year | 1 digit industry classification, secondary job (12-mon ref period) | |
-| Labor | industrycat4_2_year | 4-category industry classification, secondary job (12-mon ref period) | |
-| Labor | occup_orig_2_year | Original occupational classification, secondary job (12-mon ref period) | |
-| Labor | occup_isco_2_year | ISCO code of the classification, seconddary job (12 month ref period) | See occup_isco |
-| Labor | occup_skill_2_year | Skill level based on ISCO standard | https://ilostat.ilo.org/resources/concepts-and-definitions/classification-occupation/ |
-| Labor | occup_2_year | 1 digit occupational classification, secondary job (12-mon ref period) | |
-| Labor | wage_no_compen_2_year | last wage payment, secondary job, excl. bonuses, etc. (12-mon ref period) | |
-| Labor | unitwage_2_year | Time unit of last wages payment, secondary job (12-mon ref period) | |
-| Labor | whours_2_year | Hours of work in last week, secondary job (12-mon ref period) | |
-| Labor | wmonths_2_year | Months worked in the last 12 months, secondary job (12-mon ref period) | |
-| Labor | wage_total_2_year | Annualized total wage, secondary job (12-mon ref period) | |
-| Labor | firmsize_l_2_year | Firm size (lower bracket), secondary job (12-mon ref period) | |
-| Labor | firmsize_u_2_year | Firm size (upper bracket), secondary job (12-mon ref period) | |
-
-| Module | Variable name | Variable label | Notes |
-|--------|---------------|----------------|-------|
-| Labor | t_hours_others_year | Annualized hours worked in all but primary and secondary jobs (12-mon ref period) | |
-| Labor | t_wage_nocompen_others_year | Annualized wage in all but primary & secondary jobs excl. bonuses, etc. (12-mon ref period) | |
-| Labor | t_wage_others_year | Annualized wage in all but primary and secondary jobs (12-mon ref period) | |
-
-| Module | Variable name | Variable label | Notes |
-|--------|---------------|----------------|-------|
-| Labor | t_hours_total_year | Annualized hours worked in all jobs (12-mon ref period) | t_hours_total_year |
-| Labor | t_wage_nocompen_total_year | Annualized wage in all jobs excl. bonuses, etc. (12-mon ref period) | t_wage_nocompen_total_year |
-| Labor | t_wage_total_year | Annualized total wage for all jobs (12-mon ref period) | t_wage_total_year |
-
-| Module | Variable name | Variable label | Notes |
-|--------|---------------|----------------|-------|
-| Labor | njobs | Total number of jobs | Total Labor income will be created based on either the 7 days or 12 months reference period variables or a combination of both. Harmonizers should make sure that all jobs are included and none of them are double counted. |
-| Labor | t_hours_annual | Total hours worked in all jobs in the previous 12 months | |
-| Labor | linc_nc | Total annual wage income in all jobs, excl. bonuses, etc. | Difference to t_wage_nocompen_total_year? |
-| Labor | laborincome | Total annual individual labor income in all jobs, incl. bonuses, etc. | Difference to t_wage_total_year? |
+| Labor | `minlaborage` | Labor module application age |  |
+| Labor | `lstatus_13` | Labor status (ICLS-13, 7-day reference period) | Person-level status derived independently under ICLS-13; leave unsupported measures missing. |
+| Labor | `lstatus_19` | Labor status (ICLS-19, 7-day reference period) | Person-level status derived independently under ICLS-19; leave unsupported measures missing. |
+| Labor | `potential_lf` | Potential labour force<br>(7-day ref period) | A binary indicator taking a value only if the person is not in the labour force (missing if in LF or unemployed). Codes 1 if i) available but not searching or ii) searching but not immediately available to work. Codes 0 otherwise. |
+| Labor | `underemployment` | Underemployment<br>(7-day ref period) | A binary indicator taking value only if the person is in the labour force and working (missing if not or unemployed). Codes 1 if person would take on more jobs or more hours at their job if possible/available, 0 otherwise. |
+| Labor | `nlfreason` | Reason not in the labor force <br>(7-day ref period) | Retain one self-reported main reason. Use 9 only for explicit source nonresponse (including explicit unknown); generic Other is 5. Skips, blanks and inseparable Other/unknown responses are missing. |
+| Labor | `unempldur_l` | Unemployment duration (months)<br> lower bracket (7-day ref period) |  |
+| Labor | `unempldur_u` | Unemployment duration (months)<br>upper bracket (7-day ref period) |  |
+| Labor | `empstat` | Employment status, primary job<br>(7-day ref period) | Retain reported details when lstatus_13 == 1, even if lstatus_19 differs. Own-consumption agriculture proxy: use 4 only if the main job was farming entirely or mostly for household consumption, lstatus_13 == 1, lstatus_19 is 2 or 3 and that exclusion caused the skip. Never apply these proxies to other own-use work such as building one's own house. |
+| Labor | `empstat_icse18_1d` | ICSE-18-A employment status, one-digit group, primary job, 7-day reference period | A broad group does not require a detailed code. Own-consumption agriculture proxy (see empstat): 2, independent workers without employees. |
+| Labor | `empstat_icse18_2d` | ICSE-18-A employment status, two-digit category, primary job, 7-day reference period | The first digit must agree with the broad group. No detailed proxy for own-consumption agriculture (see empstat): leave missing without evidence, not 22. |
+| Labor | `workloc` | Workplace location, primary job, 7-day reference period | Map the recorded workplace category; do not infer a usual or main location. Use 9 only for explicit unknown/nonresponse; otherwise unsupported or skipped responses are missing. |
+| Labor | `job_tenure_l` | Tenure in current job, lower limit, primary job, 7-day reference period | Elapsed tenure in the ongoing identified job, not months worked in the last year. Exact values are repeated in both fields; brackets are lower/upper limits; open upper limits are missing. |
+| Labor | `job_tenure_u` | Tenure in current job, upper limit, primary job, 7-day reference period | Elapsed tenure in the ongoing identified job, not months worked in the last year. Exact values are repeated in both fields; brackets are lower/upper limits; open upper limits are missing. |
+| Labor | `ocusec` | Sector of activity, primary job<br>(7-day ref period) | NGOs were classified in I2D2 as public sector, switched to private. Own-consumption agriculture proxy (see empstat): 2, Private, NGO. |
+| Labor | `industry_orig` | Original industry code, primary<br>job (7-day ref period) |  |
+| Labor | `industrycat_isic` | ISIC code of the classification,<br>primary job (7-day ref period) | Store division 01 as "0100". Preserve leading zeros and append zeros on the right to reach four digits. Keep a section letter alone.<br><br>ISIC Rev. 4 examples: section Q = "Q", division 86 = "8600", group 861 = "8610", class 8620 = "8620".<br><br>Own-consumption agriculture proxy (see empstat): "0100" for ISIC Rev. 4 only. |
+| Labor | `industrycat10` | 1 digit industry classification,<br>primary job (7-day ref period) | Own-consumption agriculture proxy (see empstat): 1, agriculture, even without a detailed ISIC code. |
+| Labor | `industrycat4` | 4-category industry classification,<br>primary job (7-day ref period) | Own-consumption agriculture proxy (see empstat): 1, agriculture, consistent with industrycat10. |
+| Labor | `occup_orig` | Original occupational classification,<br>primary job (7-day ref period) |  |
+| Labor | `occup_isco` | ISCO code of the classification,<br>primary job (7-day ref period) | Store sub-major group 63 as "6300". Append zeros on the right to reach four digits. Preserve the leading zero for armed forces.<br><br>ISCO-08 examples: 8 = "8000", 81 = "8100", 811 = "8110", 8111 = "8111".<br><br>Own-consumption agriculture proxy (see empstat): "6300" for ISCO-08 only. |
+| Labor | `occup_skill` | Skill level based on ISCO standard | Own-consumption agriculture proxy (see empstat): derive 2, medium skill, from occup = 6.<br>https://ilostat.ilo.org/resources/concepts-and-definitions/classification-occupation/ |
+| Labor | `occup` | 1 digit occupational classification,<br>primary job (7-day ref period) | Own-consumption agriculture proxy (see empstat): 6, skilled agricultural workers, even without a detailed ISCO code. |
+| Labor | `wage_no_compen` | Last wage payment,<br>primary job, excl. bonuses, etc.<br>(7-day ref period) |  |
+| Labor | `unitwage` | Time unit of last wages<br> payment, primary job<br>(7-day ref period) |  |
+| Labor | `whours_act` | Hours actually worked in reference week, primary job, 7-day reference period | Use only when the source identifies a reference week and hours actually worked in it. Confirmed absence for the full week is zero; unknown is missing. |
+| Labor | `whours_usu` | Usual weekly hours, primary job, 7-day reference period | Normal weekly hours on the identified job; do not substitute actual hours, annual totals, or a previous worked week. |
+| Labor | `wmonths` | Months worked in the last 12 months,<br>primary job (7-day ref period) | Count months worked in the last 12 months in the primary job identified over the last 7 days, not elapsed job tenure. |
+| Labor | `wage_total` | Annualized total wage,<br>primary job (7-day ref period) |  |
+| Labor | `contract` | Contract (7-day ref period) |  |
+| Labor | `healthins` | Health insurance<br>(7-day ref period) |  |
+| Labor | `socialsec` | Social security (7-day ref period) |  |
+| Labor | `union` | Union membership<br>(7-day ref period) |  |
+| Labor | `firmsize_l` | Firm size (lower bracket),<br>primary job (7-day ref period) |  |
+| Labor | `firmsize_u` | Firm size (upper bracket),<br>primary job (7-day ref period) |  |
+| Labor | `empstat_2` | Employment status,<br>secondary job (7-day ref period) | Secondary job details require evidence for that job and lstatus_13 == 1. Never copy primary-job answers or apply the own-consumption agriculture proxy to a secondary job. |
+| Labor | `empstat_icse18_1d_2` | ICSE-18-A employment status, one-digit group, secondary job, 7-day reference period | Code only the broad group supported by the source. A two-digit code is not required. |
+| Labor | `empstat_icse18_2d_2` | ICSE-18-A employment status, two-digit category, secondary job, 7-day reference period | The first digit must agree with the one-digit group. Leave missing when detailed evidence is unavailable. |
+| Labor | `workloc_2` | Workplace location, secondary job, 7-day reference period | Map the recorded workplace category; do not infer a usual or main location. Use 9 only for explicit unknown/nonresponse; otherwise unsupported or skipped responses are missing. |
+| Labor | `job_tenure_l_2` | Tenure in current job, lower limit, secondary job, 7-day reference period | Elapsed tenure in the ongoing identified job, not months worked in the last year. Exact values are repeated in both fields; brackets are lower/upper limits; open upper limits are missing. |
+| Labor | `job_tenure_u_2` | Tenure in current job, upper limit, secondary job, 7-day reference period | Elapsed tenure in the ongoing identified job, not months worked in the last year. Exact values are repeated in both fields; brackets are lower/upper limits; open upper limits are missing. |
+| Labor | `ocusec_2` | Sector of activity,<br>secondary job (7-day ref period) |  |
+| Labor | `industry_orig_2` | Original industry code,<br>secondary job (7-day ref period) |  |
+| Labor | `industrycat_isic_2` | ISIC code of the classification, secondary job (7-day ref period) | Follow industrycat_isic: store division 01 as "0100" when supported by the second job's data. No main-job proxy. |
+| Labor | `industrycat10_2` | 1 digit industry classification,<br>secondary job (7-day ref period) |  |
+| Labor | `industrycat4_2` | 4-category industry classification,<br>secondary job (7-day ref period) |  |
+| Labor | `occup_orig_2` | Original occupational classification,<br>secondary job (7-day ref period) |  |
+| Labor | `occup_isco_2` | ISCO code of the classification, secondary job (7-day ref period) | Follow occup_isco: store sub-major group 63 as "6300" when supported by the second job's data. No main-job proxy. |
+| Labor | `occup_skill_2` | Skill level based on ISCO standard | https://ilostat.ilo.org/resources/concepts-and-definitions/classification-occupation/ |
+| Labor | `occup_2` | 1 digit occupational classification,<br>secondary job (7-day ref period) |  |
+| Labor | `wage_no_compen_2` | wage payment,<br>secondary job, excl. bonuses, etc.<br>(7-day ref period) |  |
+| Labor | `unitwage_2` | Time unit of last wages payment,<br>secondary job (7-day ref period) |  |
+| Labor | `whours_act_2` | Hours actually worked in reference week, secondary job, 7-day reference period | Use only when the source identifies a reference week and hours actually worked in it. Confirmed absence for the full week is zero; unknown is missing. |
+| Labor | `whours_usu_2` | Usual weekly hours, secondary job, 7-day reference period | Normal weekly hours on the identified job; do not substitute actual hours, annual totals, or a previous worked week. |
+| Labor | `wmonths_2` | Months worked in the last 12 months,<br>secondary job (7-day ref period) | Count months worked in the last 12 months in the secondary job identified over the last 7 days, not elapsed job tenure. |
+| Labor | `wage_total_2` | Annualized total wage,<br>secondary job<br>(7-day ref period) |  |
+| Labor | `firmsize_l_2` | Firm size (lower bracket),<br>secondary job<br>(7-day ref period) |  |
+| Labor | `firmsize_u_2` | Firm size (upper bracket),<br>secondary job<br>(7-day ref period) |  |
+| Labor | `t_hours_others` | Total hours of work in the last 12 months in other jobs excluding the primary and secondary ones | Count hours worked in the last 12 months excluding the primary and secondary jobs identified over the last 7 days. |
+| Labor | `t_wage_nocompen_others` | Annualized wage in all jobs excluding the primary and secondary ones (excluding tips, bonuses, etc.). |  |
+| Labor | `t_wage_others` | Annualized wage (including tips, bonuses, etc.) in all other jobs excluding the primary and secondary ones. (7 day ref). |  |
+| Labor | `t_hours_total` | Annualized hours worked in all jobs<br>(7-day ref period) |  |
+| Labor | `t_wage_nocompen_total` | Annualized wage in all jobs excl. bonuses, etc.<br>(7-day ref period) |  |
+| Labor | `t_wage_total` | Annualized total wage for all jobs<br>(7-day ref period) |  |
+| Labor | `lstatus_13_year` | Labor status (ICLS-13, 12-month reference period) | Code 1 when qualifying work occurred at any point in the year. If only work/no-work is established, leave nonworkers missing. |
+| Labor | `lstatus_19_year` | Labor status (ICLS-19, 12-month reference period) | Code 1 when qualifying work occurred at any point in the year. If only work/no-work is established, leave nonworkers missing. |
+| Labor | `potential_lf_year` | Potential labour force<br>(12-mon ref period) | A binary indicator taking a value only if the person is not in the labour force (missing if in LF or unemployed). Codes 1 if i) available but not searching or ii) searching but not immediately available to work. Codes 0 otherwise. |
+| Labor | `underemployment_year` | Underemployment<br>(12-mon ref period) | A binary indicator taking value only if the person is in the labour force and working (missing if not or unemployed). Codes 1 if person would take on more jobs or more hours at their job if possible/available, 0 otherwise. |
+| Labor | `nlfreason_year` | Reason not in the labor force<br>(12-mon ref period) | Retain one self-reported main reason. Use 9 only for explicit source nonresponse (including explicit unknown); generic Other is 5. Skips, blanks and inseparable Other/unknown responses are missing. |
+| Labor | `unempldur_l_year` | Unemployment duration (months)<br>lower bracket (12-mon ref period) |  |
+| Labor | `unempldur_u_year` | Unemployment duration (months)<br>upper bracket (12-mon ref period) |  |
+| Labor | `empstat_year` | Employment status, primary job<br>(12-mon ref period) | Retain reported details when lstatus_13_year == 1, even if lstatus_19_year differs. Own-consumption agriculture proxy: use 4 only if the annual main job was farming entirely or mostly for household consumption, lstatus_13_year == 1, lstatus_19_year is 2 or 3 and that exclusion caused the annual skip. Never apply these proxies to other own-use work such as building one's own house. |
+| Labor | `empstat_icse18_1d_year` | ICSE-18-A employment status, one-digit group, primary job, 12-month reference period | A broad group does not require a detailed code. Own-consumption agriculture proxy (see empstat_year): 2, independent workers without employees. |
+| Labor | `empstat_icse18_2d_year` | ICSE-18-A employment status, two-digit category, primary job, 12-month reference period | The first digit must agree with the broad group. No detailed proxy for own-consumption agriculture (see empstat_year): leave missing without evidence, not 22. |
+| Labor | `workloc_year` | Workplace location, primary job, 12-month reference period | Map the recorded workplace category; do not infer a usual or main location. Use 9 only for explicit unknown/nonresponse; otherwise unsupported or skipped responses are missing. |
+| Labor | `job_tenure_l_year` | Tenure in current job, lower limit, primary job, 12-month reference period | Elapsed tenure in the ongoing identified job, not months worked in the last year. Exact values are repeated in both fields; brackets are lower/upper limits; open upper limits are missing. |
+| Labor | `job_tenure_u_year` | Tenure in current job, upper limit, primary job, 12-month reference period | Elapsed tenure in the ongoing identified job, not months worked in the last year. Exact values are repeated in both fields; brackets are lower/upper limits; open upper limits are missing. |
+| Labor | `ocusec_year` | Sector of activity, primary job<br>(12-mon ref period) | Own-consumption agriculture proxy (see empstat_year): 2, Private, NGO. |
+| Labor | `industry_orig_year` | Original industry code,<br>primary job<br>(12-mon ref period) |  |
+| Labor | `industrycat_isic_year` | ISIC code of the classification, primary job (12 month ref period) | Follow industrycat_isic: store division 01 as "0100". Annual own-consumption agriculture proxy (see empstat_year): ISIC Rev. 4 only. |
+| Labor | `industrycat10_year` | 1 digit industry classification,<br>primary job (12-mon ref period) | Own-consumption agriculture proxy (see empstat_year): 1, agriculture, even without a detailed ISIC code. |
+| Labor | `industrycat4_year` | 4-category industry classification<br>primary job (12-mon ref period) | Own-consumption agriculture proxy (see empstat_year): 1, agriculture, consistent with industrycat10_year. |
+| Labor | `occup_orig_year` | Original occupational<br>classification, primary job<br>(12-mon ref period) |  |
+| Labor | `occup_isco_year` | ISCO code of the classification, primary job (12 month ref period) | Follow occup_isco: store sub-major group 63 as "6300". Annual own-consumption agriculture proxy (see empstat_year): ISCO-08 only. |
+| Labor | `occup_skill_year` | Skill level based on ISCO standard | Own-consumption agriculture proxy (see empstat_year): derive 2, medium skill, from occup_year = 6.<br>https://ilostat.ilo.org/resources/concepts-and-definitions/classification-occupation/ |
+| Labor | `occup_year` | 1 digit occupational classification,<br>primary job (12-mon ref period) | Own-consumption agriculture proxy (see empstat_year): 6, skilled agricultural workers, even without a detailed ISCO code. |
+| Labor | `wage_no_compen_year` | Last wage payment, primary job,<br>excl. bonuses, etc.<br>(12-mon ref period) |  |
+| Labor | `unitwage_year` | Time unit of last wages payment,<br>primary job (12-mon ref period) |  |
+| Labor | `whours_act_year` | Hours actually worked in reference week, primary job, 12-month reference period | Use actual hours for a specific week linked to this job. Confirmed full-week absence is zero; unknown hours or a job that ended before that week mean missing. |
+| Labor | `whours_usu_year` | Usual weekly hours, primary job, 12-month reference period | Retain usual weekly hours explicitly reported for this job even if it has ended. Do not substitute actual hours or annual totals. |
+| Labor | `wmonths_year` | Months worked in the last 12 months,<br>primary job (12-mon ref period) | Count months worked in the annual primary job during the last 12 months, even if the job has ended. |
+| Labor | `wage_total_year` | Annualized total wage,<br>primary job (12-mon ref period) |  |
+| Labor | `contract_year` | Contract (12-mon ref period) |  |
+| Labor | `healthins_year` | Health insurance<br>(12-mon ref period) |  |
+| Labor | `socialsec_year` | Social security<br>(12-mon ref period) |  |
+| Labor | `union_year` | Union membership<br>(12-mon ref period) |  |
+| Labor | `firmsize_l_year` | Firm size (lower bracket),<br>primary job (12-mon ref period) |  |
+| Labor | `firmsize_u_year` | Firm size (upper bracket),<br>primary job (12-mon ref period) |  |
+| Labor | `empstat_2_year` | Employment status,<br>secondary job<br>(12-mon ref period) | Annual secondary job details require evidence for that job and lstatus_13_year == 1. Never copy primary-job answers or apply the own-consumption agriculture proxy to a secondary job. |
+| Labor | `empstat_icse18_1d_2_year` | ICSE-18-A employment status, one-digit group, secondary job, 12-month reference period | Code only the broad group supported by the source. A two-digit code is not required. |
+| Labor | `empstat_icse18_2d_2_year` | ICSE-18-A employment status, two-digit category, secondary job, 12-month reference period | The first digit must agree with the one-digit group. Leave missing when detailed evidence is unavailable. |
+| Labor | `workloc_2_year` | Workplace location, secondary job, 12-month reference period | Map the recorded workplace category; do not infer a usual or main location. Use 9 only for explicit unknown/nonresponse; otherwise unsupported or skipped responses are missing. |
+| Labor | `job_tenure_l_2_year` | Tenure in current job, lower limit, secondary job, 12-month reference period | Elapsed tenure in the ongoing identified job, not months worked in the last year. Exact values are repeated in both fields; brackets are lower/upper limits; open upper limits are missing. |
+| Labor | `job_tenure_u_2_year` | Tenure in current job, upper limit, secondary job, 12-month reference period | Elapsed tenure in the ongoing identified job, not months worked in the last year. Exact values are repeated in both fields; brackets are lower/upper limits; open upper limits are missing. |
+| Labor | `ocusec_2_year` | Sector of activity, secondary job<br>(12-mon ref period) |  |
+| Labor | `industry_orig_2_year` | Original industry code,<br>secondary job<br>(12-mon ref period) |  |
+| Labor | `industrycat_isic_2_year` | ISIC code of the classification, secondary job (12 month ref period) | Follow industrycat_isic: store division 01 as "0100" when supported by the annual second job's data. No main-job proxy. |
+| Labor | `industrycat10_2_year` | 1 digit industry classification,<br>secondary job<br>(12-mon ref period) |  |
+| Labor | `industrycat4_2_year` | 4-category industry classification,<br>secondary job<br>(12-mon ref period) |  |
+| Labor | `occup_orig_2_year` | Original occupational classification, secondary job (12-mon ref period) |  |
+| Labor | `occup_isco_2_year` | ISCO code of the classification, secondary job (12 month ref period) | Follow occup_isco: store sub-major group 63 as "6300" when supported by the annual second job's data. No main-job proxy. |
+| Labor | `occup_skill_2_year` | Skill level based on ISCO standard | https://ilostat.ilo.org/resources/concepts-and-definitions/classification-occupation/ |
+| Labor | `occup_2_year` | 1 digit occupational classification,<br>secondary job<br>(12-mon ref period) |  |
+| Labor | `wage_no_compen_2_year` | last wage payment, secondary job,<br>excl. bonuses, etc.<br>(12-mon ref period) |  |
+| Labor | `unitwage_2_year` | Time unit of last wages payment,<br>secondary job<br>(12-mon ref period) |  |
+| Labor | `whours_act_2_year` | Hours actually worked in reference week, secondary job, 12-month reference period | Use actual hours for a specific week linked to this job. Confirmed full-week absence is zero; unknown hours or a job that ended before that week mean missing. |
+| Labor | `whours_usu_2_year` | Usual weekly hours, secondary job, 12-month reference period | Retain usual weekly hours explicitly reported for this job even if it has ended. Do not substitute actual hours or annual totals. |
+| Labor | `wmonths_2_year` | Months worked in the last 12 months,<br>secondary job<br>(12-mon ref period) | Count months worked in the annual secondary job during the last 12 months, even if the job has ended. |
+| Labor | `wage_total_2_year` | Annualized total wage,<br>secondary job<br>(12-mon ref period) |  |
+| Labor | `firmsize_l_2_year` | Firm size (lower bracket),<br>secondary job<br>(12-mon ref period) |  |
+| Labor | `firmsize_u_2_year` | Firm size (upper bracket),<br>secondary job<br>(12-mon ref period) |  |
+| Labor | `t_hours_others_year` | Annualized hours worked<br>in all but primary and secondary jobs<br>(12-mon ref period) |  |
+| Labor | `t_wage_nocompen_others_year` | Annualized wage in all<br>but primary & secondary jobs<br>excl. bonuses, etc.<br>(12-mon ref period) |  |
+| Labor | `t_wage_others_year` | Annualized wage in all<br>but primary and secondary jobs<br>(12-mon ref period) |  |
+| Labor | `t_hours_total_year` | Annualized hours worked in all jobs<br>(12-mon ref period) |  |
+| Labor | `t_wage_nocompen_total_year` | Annualized wage in all jobs<br>excl. bonuses, etc.<br>(12-mon ref period) |  |
+| Labor | `t_wage_total_year` | Annualized total wage for all jobs<br>(12-mon ref period) |  |
+| Labor | `njobs` | Total number of jobs | This and the following three variable in GMD codify the so called "Total Labor Income". The note in the guidelines states:<br><br>Total Labor income will be created based on either the 7 days or 12 months reference period variables or a combination of both. Harmonizers should make sure that all jobs are included and none of them are double counted. |
+| Labor | `t_hours_annual` | Total hours worked in all jobs<br>in the previous 12 months |  |
+| Labor | `linc_nc` | Total annual wage income in all<br>jobs, excl. bonuses, etc. | Difference to t_wage_nocompen_total_year? |
+| Labor | `laborincome` | Total annual individual labor income<br>in all jobs, incl. bonuses, etc. | Difference to t_wage_total_year? |

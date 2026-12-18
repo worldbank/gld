@@ -87,23 +87,42 @@ Moreover, the code should always be as long as the longest depth available for t
 
 As an example, level 2 codifies “Lower secondary education”, 24 “Lower secondary general education”, and 242 “Sufficient for partial level completion, without direct access to upper secondary education”. Every code should be three digits long. If we only know the level (here 2) add two zeroes after it (here: 200). If we only have the category information (here 24) add a zero to reach three digits (here 240). 
  
+**educat_ilo**
+
+Classifies the respondent's highest educational attainment into the broad categories used by [ILOSTAT](https://ilostat.ilo.org/methods/concepts-and-definitions/international-standard-classification-of-education-isced/).
+
+Code `educat_ilo` separately for each survey, using the same original responses used to construct `educat7`. Use `educat_orig` if it preserves the necessary detail. Otherwise, use all relevant survey questions directly, even if `educat_orig` is missing. For example, in Figure 16, use both the level (ED3a) and the grade within that level (ED3b). Where the survey distinguishes attendance from completion, attendance alone does not establish completion.
+
+Do not derive `educat_ilo` from `educat7`, `educat5`, `educat4` or `educat_isced`. `isced_version` records the ISCED version used in the survey. There is no need to convert responses to another year's classification.
+
+| Code | Category |
+|---|---|
+| 0 | Less than basic |
+| 1 | Basic |
+| 2 | Intermediate |
+| 3 | Advanced |
+| 9 | Level not stated or unknown |
+
+Code 9 when the source explicitly records the level as unknown, "don't know", refused or not stated. Leave the variable missing when the response is skipped, unrecorded, or cannot be assigned to an ILOSTAT category from available evidence.
+
 ## Overview of Variables
 
 Here's the information converted into a markdown table:
 
 | Module Code | Variable name | Variable label | Notes |
 |-------------|---------------|-----------------|-------|
-| Education | ed_mod_age | Education module minumum age |  |
+| Education | ed_mod_age | Education module minimum age |  |
 | Education | school | Currently in school |  |
 | Education | literacy | Individual can read and write |  |
 | Education | educy | Years of education |  |
 | Education | educat7 | Level of education 7 categories | No option for "Other", as opposed to I2D2, anything not in these categories is to be set to missing |
 | Education | educat5 | Level of education 5 categories |  |
 | Education | educat4 | Level of education 4 categories |  |
-| Education | educat_orig | Original education code | Code if there is a single original education variable (as is in most cases). If there are two or more variables, leave missing, make a note of it. |
+| Education | educat_orig | Original education code | Copy the original code. If several questions are used, combine their responses only when their meaning can be preserved. Otherwise leave missing. Document the decision. |
 | Education | educat_isced | International Standard Classification of Education (ISCED A) | Codes are for example:  |
 |  |  |  | 2 Lower secondary education |
 |  |  |  | 24 General |
 |  |  |  | 242 Partial level completion, without direct access to upper secondary education |
 |  |  |  | Should be coded as 200, 240, and 242 respectively. |
+| Education | educat_ilo | ILOSTAT broad education attainment level | 0 = Less than basic; 1 = Basic; 2 = Intermediate; 3 = Advanced; 9 = Level not stated or unknown.<br>Use educat_orig or all relevant original survey responses. Do not recode educat7, educat5, educat4 or educat_isced. Use 9 for explicit unknown, refused or not-stated responses. Leave skipped, unrecorded or unclassifiable responses missing. |
  

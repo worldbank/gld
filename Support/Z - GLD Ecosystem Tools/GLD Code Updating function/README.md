@@ -52,7 +52,9 @@ Each row is **one line** of Stata code. All rows sharing the same `(country, yea
 |---|---|---|---|---|
 | ZAF | 2020 | QLFS | survey | `gen survey = "QLFS-Q1"` |
 | ZAF | 2020 | QLFS | survey | `label var survey "Survey type"` |
-| ZAF | 2020 | QLFS | lstatus | `gen lstatus = .` |
+| ZAF | 2020 | QLFS | lstatus_13 | `gen byte lstatus_13 = .` |
+| ZAF | 2020 | QLFS | lstatus_19 | `gen byte lstatus_19 = .` |
+| ZAF | 2020 | QLFS | dict_v | `gen byte dict_v = 2` |
 
 > **Note:** Each `var_name` must have a corresponding `*<_varname_>` / `*</_varname_>` marker pair already present in the `.do` file. The pipeline will flag missing markers during validation and skip that survey.
 

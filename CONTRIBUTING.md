@@ -45,7 +45,11 @@ In addition to reporting on your experience, as you run and use the harmonizatio
 
 ### Harmonize a new survey yourself 
 
-Finally, if you are working on a project that needs a harmonization, please feel free to do it to our standard, we’d be excited to host your contribution. You may find the [data dictionary](https://github.com/worldbank/gld/blob/main/Support/Guides%20and%20Documentation/GLD_Dictionary_v01.xlsx) on our site as well as [the GLD harmonization template](/Support/Templates/GLD_Harmonization_Template.do). You may fork our repository, run through [the quality checks](/Support/Q%20Checks) and create a pull request and we will review it to add it to the collection.
+To contribute a new survey harmonization, consult the [GLD Manual](<Support/A - Guides and Documentation/GLD Manual Files/GLD harmonization methodology.md>) for methodological guidance, use the [V02 data dictionary](<Support/A - Guides and Documentation/GLD_Dictionary_v02.xlsx>) for variable definitions and coding conventions, and start your code from the [GLD harmonization template](<Support/C - Templates/GLD_Harmonization_Template.do>).
+
+**Quality checks:** The existing checks were designed for V01 and have not yet been adapted to V02.
+
+You can fork the repository and [create a pull request](#create-a-pull-request) for the GLD team to review your contribution.
 
 #### Create a Pull Request
 

@@ -4,7 +4,18 @@ program define gld_help_thresh, rclass
 
 	* Define version, syntax
     version 18.0
-    syntax [, THREshold(real 75) WORKer(string) YEAR]
+    syntax [, THREshold(real 75) WORKer(string) YEAR STATUS(varname) EMPSTAT(varname) WAGE(varname) UNITWAGE(varname) HOURS(varname)]
+
+	local statusvar "lstatus"
+	local empstatvar "empstat"
+	local wagevar "wage_no_compen"
+	local unitwagevar "unitwage"
+	local hoursvar "whours"
+	if "`status'" != "" local statusvar "`status'"
+	if "`empstat'" != "" local empstatvar "`empstat'"
+	if "`wage'" != "" local wagevar "`wage'"
+	if "`unitwage'" != "" local unitwagevar "`unitwage'"
+	if "`hours'" != "" local hoursvar "`hours'"
 
 	* Do everything quietly as we want this to happen in the background
 	quietly {
@@ -13,9 +24,9 @@ program define gld_help_thresh, rclass
 		if "`year'" == "" {
 			
 			* Generate variables that we need for check: if employed, if employee, if those and wage info
-			gen l1  = lstatus == 1 & age > 14
-			gen e1  = empstat == 1 & age > 14
-			gen wg  = !mi(wage_no_compen) & !mi(unitwage) & !mi(whours)
+			gen l1  = `statusvar' == 1 & age > 14
+			gen e1  = `empstatvar' == 1 & age > 14
+			gen wg  = !mi(`wagevar') & !mi(`unitwagevar') & `hoursvar' > 0
 			gen wl1 = wg == 1 & l1 == 1
 			gen we1 = wg == 1 & e1 == 1
 			
@@ -36,9 +47,9 @@ program define gld_help_thresh, rclass
 		if "`year'" != "" {
 			
 			* Generate variables that we need for check: if employed, if employee, if those and wage info
-			gen l1  = lstatus_year == 1 & age > 14
-			gen e1  = empstat_year == 1 & age > 14
-			gen wg  = !mi(wage_no_compen_year) & !mi(unitwage_year) & !mi(whours_year)
+			gen l1  = `statusvar' == 1 & age > 14
+			gen e1  = `empstatvar' == 1 & age > 14
+			gen wg  = !mi(`wagevar') & !mi(`unitwagevar') & `hoursvar' > 0
 			gen wl1 = wg == 1 & l1 == 1
 			gen we1 = wg == 1 & e1 == 1
 			

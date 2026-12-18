@@ -89,7 +89,9 @@ subnatid4_prev is coded as missing unless the classification used for subnatid4 
 
 **strata**
 
-strata refer to the division of the target population – typically the census sample frame -- into subpopulations based on auxiliary information that is known about the full population. Sampling is conducted separately for each stratum. The strata should be mutually exclusive: every element in the population must be assigned to only one stratum. The strata should also be collectively exhaustive: no population element can be excluded. Sampling strata need to be considered when constructing the variance (or confidence intervals) of population estimates. The strata variable is needed for the correct calculation of standard deviation for each sample design. Strata is numeric and country specific. A unique identifier is created for each stratum. In STATA, users are advised to specify strata through the svyset command. The variable is in string format with the following naming convention “code of stratum – stratum name”, for example: “1 – Dar-es-salaam”.
+strata refer to the division of the target population – typically the census sample frame -- into subpopulations based on auxiliary information that is known about the full population. Sampling is conducted separately for each stratum. The strata should be mutually exclusive: every element in the population must be assigned to only one stratum. The strata should also be collectively exhaustive: no population element can be excluded. Sampling strata need to be considered when constructing the variance (or confidence intervals) of population estimates. The strata variable is needed for the correct calculation of standard deviation for each sample design. In Stata, specify the sampling strata through the `svyset` command.
+
+Store the unique country-specific identifier for each stratum as a string, even when the source code is numeric. Use the naming convention “code of stratum – stratum name”, for example: “1 – Dar-es-salaam”.
 
 **gaul_adm1_code**
 
@@ -98,6 +100,10 @@ gaul_adm1_code is numeric and country-specific based on the GAUL database. It sh
 **gaul_adm2_code**
 
 gaul_adm2_code is numeric and country-specific based on the GAUL database. It should be taken from the same data in the GAUL database where the geographical area can be identified in the survey based on the name of the location/area.
+
+**gaul_adm3_code**
+
+Use the numeric GAUL code for the third administrative level when the survey location can be matched to that level in the GAUL database.
 
 ## Lessons Learned and Challenges
 

@@ -74,41 +74,139 @@ if `threshold' < 0 | `threshold' > 100 {
 * Step 2 - Ensure relevant variables are present
 ********************************************************************************
 
-* Check if 7 day vars are present
-if inlist("`time'", "both", "week") {
-	
-	local vars "lstatus empstat wage_no_compen unitwage whours"
-	foreach var of local vars {
-		
-		quietly : cap des `var'
-		if _rc != 0 {
-			
-			dis as error "Variable `var' not in the data"
-			exit 
-			
-		} // Close var not in data
-			
-	} // Close loop over variables
-	
-} // Close check over 7 days
+* Missing dict_v identifies V01; validate explicit values before branching.
+tempvar dictionary_version
+gen byte `dictionary_version' = 1
+capture confirm variable dict_v
+if _rc == 0 {
+	replace `dictionary_version' = dict_v if !missing(dict_v)
+	quietly count if !missing(dict_v) & !inlist(dict_v, 1, 2)
+	if r(N) > 0 {
+		display as error "dict_v contains values other than 1 or 2."
+		exit 459
+	}
+}
+quietly count if `dictionary_version' == 1
+local has_v1 = r(N) > 0
+quietly count if `dictionary_version' == 2
+local has_v2 = r(N) > 0
 
-* Check if 12 month vars are present
-if inlist("`time'", "both", "year") {
-	
-	local vars "lstatus_year empstat_year wage_no_compen_year unitwage_year whours_year"
-	foreach var of local vars {
-		
-		quietly : cap des `var'
+* Wage amount and payment-unit fields are shared by V01 and V02.
+if inlist("`time'", "both", "week") {
+	foreach var in empstat wage_no_compen unitwage {
+		capture confirm variable `var'
 		if _rc != 0 {
-			
-			dis as error "Variable `var' not in the data"
-			exit 
-			
-		} // Close var not in data
-			
-	} // Close loop over variables
-	
-} // Close check over 12 month
+			display as error "Variable `var' not in the data."
+			exit 111
+		}
+	}
+	if `has_v1' {
+		foreach var in lstatus whours {
+			capture confirm variable `var'
+			if _rc != 0 {
+				display as error "V01 input requires variable `var'."
+				exit 111
+			}
+		}
+	}
+	if `has_v2' {
+		capture confirm variable lstatus_13
+		if _rc != 0 {
+			display as error "V02 input requires variable lstatus_13."
+			exit 111
+		}
+		capture confirm variable whours_usu
+		local has_usu = _rc == 0
+		capture confirm variable whours_act
+		local has_act = _rc == 0
+		if !`has_usu' & !`has_act' {
+			display as error "V02 input requires whours_usu or whours_act."
+			exit 111
+		}
+	}
+
+	tempvar status_week hours_week
+	gen byte `status_week' = .
+	gen double `hours_week' = .
+	if `has_v1' {
+		replace `status_week' = lstatus if `dictionary_version' == 1
+		replace `hours_week' = whours if `dictionary_version' == 1 & whours > 0
+	}
+	if `has_v2' {
+		replace `status_week' = lstatus_13 if `dictionary_version' == 2
+		if `has_usu' {
+			replace `hours_week' = whours_usu if `dictionary_version' == 2 & !missing(whours_usu)
+		}
+		capture confirm variable whours_act
+		if _rc == 0 {
+			if `has_usu' {
+				replace `hours_week' = whours_act if `dictionary_version' == 2 & missing(whours_usu) & whours_act > 0
+			}
+			else {
+				replace `hours_week' = whours_act if `dictionary_version' == 2 & whours_act > 0
+			}
+		}
+	}
+	local weekly_inputs `"status(`status_week') empstat(empstat) wage(wage_no_compen) unitwage(unitwage) hours(`hours_week')"'
+}
+
+if inlist("`time'", "both", "year") {
+	foreach var in empstat_year wage_no_compen_year unitwage_year {
+		capture confirm variable `var'
+		if _rc != 0 {
+			display as error "Variable `var' not in the data."
+			exit 111
+		}
+	}
+	if `has_v1' {
+		foreach var in lstatus_year whours_year {
+			capture confirm variable `var'
+			if _rc != 0 {
+				display as error "V01 input requires variable `var'."
+				exit 111
+			}
+		}
+	}
+	if `has_v2' {
+		capture confirm variable lstatus_13_year
+		if _rc != 0 {
+			display as error "V02 input requires variable lstatus_13_year."
+			exit 111
+		}
+		capture confirm variable whours_usu_year
+		local has_usu = _rc == 0
+		capture confirm variable whours_act_year
+		local has_act = _rc == 0
+		if !`has_usu' & !`has_act' {
+			display as error "V02 input requires whours_usu_year or whours_act_year."
+			exit 111
+		}
+	}
+
+	tempvar status_year hours_year
+	gen byte `status_year' = .
+	gen double `hours_year' = .
+	if `has_v1' {
+		replace `status_year' = lstatus_year if `dictionary_version' == 1
+		replace `hours_year' = whours_year if `dictionary_version' == 1 & whours_year > 0
+	}
+	if `has_v2' {
+		replace `status_year' = lstatus_13_year if `dictionary_version' == 2
+		if `has_usu' {
+			replace `hours_year' = whours_usu_year if `dictionary_version' == 2 & !missing(whours_usu_year)
+		}
+		capture confirm variable whours_act_year
+		if _rc == 0 {
+			if `has_usu' {
+				replace `hours_year' = whours_act_year if `dictionary_version' == 2 & missing(whours_usu_year) & whours_act_year > 0
+			}
+			else {
+				replace `hours_year' = whours_act_year if `dictionary_version' == 2 & whours_act_year > 0
+			}
+		}
+	}
+	local annual_inputs `"status(`status_year') empstat(empstat_year) wage(wage_no_compen_year) unitwage(unitwage_year) hours(`hours_year')"'
+}
 
 
 ********************************************************************************
@@ -124,7 +222,7 @@ if inlist("`time'", "both", "week") {
 		* Calculate threshold (needs preserve as collapsed), merge in
 		preserve
 		
-			gld_help_thresh, threshold(`threshold') worker(`worker')
+			gld_help_thresh, threshold(`threshold') worker(`worker') `weekly_inputs'
 			quietly : tempfile td
 			quietly : save "`td'"
 		
@@ -134,10 +232,10 @@ if inlist("`time'", "both", "week") {
 		quietly : merge m:1 countrycode year using "`td'", assert(match) nogen
 		
 		* Calculate hourly wages 
-		gld_help_wage_calc, hour
+		gld_help_wage_calc, hour `weekly_inputs'
 		
 		* Replace wage with missing if threshold not met
-		quietly : replace hour_wage = . if !mi(hour_wage) & threshold < `threshold'
+		quietly : replace hour_wage = . if !mi(hour_wage) & (mi(threshold) | threshold < `threshold')
 		
 	} // Close evaluation of wage worker
 	
@@ -147,7 +245,7 @@ if inlist("`time'", "both", "week") {
 		* Calculate threshold (needs preserve as collapsed), merge in
 		preserve
 		
-			gld_help_thresh, threshold(`threshold') worker(`worker')
+			gld_help_thresh, threshold(`threshold') worker(`worker') `weekly_inputs'
 			quietly : tempfile td
 			quietly : save "`td'"
 		
@@ -157,10 +255,10 @@ if inlist("`time'", "both", "week") {
 		quietly : merge m:1 countrycode year using "`td'", assert(match) nogen
 		
 		* Calculate hourly wages
-		gld_help_wage_calc, hour all
+		gld_help_wage_calc, hour all `weekly_inputs'
 		
 		* Replace wage with missing if threshold not met
-		quietly : replace hour_wage = . if !mi(hour_wage) & threshold < `threshold'
+		quietly : replace hour_wage = . if !mi(hour_wage) & (mi(threshold) | threshold < `threshold')
 		
 	} // Close evaluation of all workers
 	
@@ -180,7 +278,7 @@ if inlist("`time'", "both", "week") {
 		* Calculate threshold (needs preserve as collapsed), merge in
 		preserve
 		
-			gld_help_thresh, threshold(`threshold') worker(`worker')
+			gld_help_thresh, threshold(`threshold') worker(`worker') `weekly_inputs'
 			quietly : tempfile td
 			quietly : save "`td'"
 		
@@ -190,10 +288,10 @@ if inlist("`time'", "both", "week") {
 		quietly : merge m:1 countrycode year using "`td'", assert(match) nogen
 		
 		* Calculate monthly wages
-		gld_help_wage_calc
+		gld_help_wage_calc, `weekly_inputs'
 		
 		* Replace wage with missing if threshold not met
-		quietly : replace month_wage = . if !mi(month_wage) & threshold < `threshold'
+		quietly : replace month_wage = . if !mi(month_wage) & (mi(threshold) | threshold < `threshold')
 
 	} // Close evaluation of wage worker
 	
@@ -203,7 +301,7 @@ if inlist("`time'", "both", "week") {
 		* Calculate threshold (needs preserve as collapsed), merge in
 		preserve
 		
-			gld_help_thresh, threshold(`threshold') worker(`worker')
+			gld_help_thresh, threshold(`threshold') worker(`worker') `weekly_inputs'
 			quietly : tempfile td
 			quietly : save "`td'"
 		
@@ -213,10 +311,10 @@ if inlist("`time'", "both", "week") {
 		quietly : merge m:1 countrycode year using "`td'", assert(match) nogen
 		
 		* Calculate monthly wages
-		gld_help_wage_calc, all
+		gld_help_wage_calc, all `weekly_inputs'
 		
 		* Replace wage with missing if threshold not met
-		quietly : replace month_wage = . if !mi(month_wage) & threshold < `threshold'
+		quietly : replace month_wage = . if !mi(month_wage) & (mi(threshold) | threshold < `threshold')
 		
 	} // Close evaluation of all workers
 		
@@ -235,7 +333,7 @@ if inlist("`time'", "both", "year") {
 		* Calculate threshold (needs preserve as collapsed), merge in
 		preserve
 		
-			gld_help_thresh, threshold(`threshold') worker(`worker') year
+			gld_help_thresh, threshold(`threshold') worker(`worker') year `annual_inputs'
 			quietly : tempfile td
 			quietly : save "`td'"
 		
@@ -245,10 +343,10 @@ if inlist("`time'", "both", "year") {
 		quietly : merge m:1 countrycode year using "`td'", assert(match) nogen
 		
 		* Calculate hourly wages
-		gld_help_wage_calc, year hour
+		gld_help_wage_calc, year hour `annual_inputs'
 		
 		* Replace wage with missing if threshold not met
-		quietly : replace hour_wage_year = . if !mi(hour_wage_year) & threshold < `threshold'
+		quietly : replace hour_wage_year = . if !mi(hour_wage_year) & (mi(threshold_year) | threshold_year < `threshold')
 		
 	} // Close evaluation of wage worker
 	
@@ -258,7 +356,7 @@ if inlist("`time'", "both", "year") {
 		* Calculate threshold (needs preserve as collapsed), merge in
 		preserve
 		
-			gld_help_thresh, threshold(`threshold') worker(`worker') year
+			gld_help_thresh, threshold(`threshold') worker(`worker') year `annual_inputs'
 			quietly : tempfile td
 			quietly : save "`td'"
 		
@@ -268,10 +366,10 @@ if inlist("`time'", "both", "year") {
 		quietly : merge m:1 countrycode year using "`td'", assert(match) nogen
 		
 		* Calculate hourly wages
-		gld_help_wage_calc, year hour all
+		gld_help_wage_calc, year hour all `annual_inputs'
 		
 		* Replace wage with missing if threshold not met
-		quietly : replace hour_wage_year = . if !mi(hour_wage_year) & threshold < `threshold'
+		quietly : replace hour_wage_year = . if !mi(hour_wage_year) & (mi(threshold_year) | threshold_year < `threshold')
 		
 	} // Close evaluation of all workers
 	
@@ -291,7 +389,7 @@ if inlist("`time'", "both", "year") {
 		* Calculate threshold (needs preserve as collapsed), merge in
 		preserve
 		
-			gld_help_thresh, threshold(`threshold') worker(`worker') year
+			gld_help_thresh, threshold(`threshold') worker(`worker') year `annual_inputs'
 			quietly : tempfile td
 			quietly : save "`td'"
 		
@@ -301,10 +399,10 @@ if inlist("`time'", "both", "year") {
 		quietly : merge m:1 countrycode year using "`td'", assert(match) nogen
 		
 		* Calculate monthly wages
-		gld_help_wage_calc, year
+		gld_help_wage_calc, year `annual_inputs'
 		
 		* Replace wage with missing if threshold not met
-		quietly : replace month_wage_year = . if !mi(month_wage_year) & threshold < `threshold'
+		quietly : replace month_wage_year = . if !mi(month_wage_year) & (mi(threshold_year) | threshold_year < `threshold')
 		
 	} // Close evaluation of wage worker
 	
@@ -314,7 +412,7 @@ if inlist("`time'", "both", "year") {
 		* Calculate threshold (needs preserve as collapsed), merge in
 		preserve
 		
-			gld_help_thresh, threshold(`threshold') worker(`worker') year
+			gld_help_thresh, threshold(`threshold') worker(`worker') year `annual_inputs'
 			quietly : tempfile td
 			quietly : save "`td'"
 		
@@ -324,10 +422,10 @@ if inlist("`time'", "both", "year") {
 		quietly : merge m:1 countrycode year using "`td'", assert(match) nogen
 		
 		* Calculate monthly wages
-		gld_help_wage_calc, year all
+		gld_help_wage_calc, year all `annual_inputs'
 		
 		* Replace wage with missing if threshold not met
-		quietly : replace month_wage_year = . if !mi(month_wage_year) & threshold < `threshold'
+		quietly : replace month_wage_year = . if !mi(month_wage_year) & (mi(threshold_year) | threshold_year < `threshold')
 		
 	} // Close evaluation of all workers	
 	

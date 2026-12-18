@@ -28,11 +28,11 @@
 -----------------------------------------------------------------------
 
 <_ICLS Version_>				[Version of ICLS for Labor Questions] </_ICLS Version_>
-<_ISCED Version_>				[Version of ICLS for Labor Questions] </_ISCED Version_>
-<_ISCO Version_>				[Version of ICLS for Labor Questions] </_ISCO Version_>
-<_OCCUP National_>				[Version of ICLS for Labor Questions] </_OCCUP National_>
-<_ISIC Version_>				[Version of ICLS for Labor Questions] </_ISIC Version_>
-<_INDUS National_>				[Version of ICLS for Labor Questions] </_INDUS National_>
+<_ISCED Version_>				[Version of ISCED used for education] </_ISCED Version_>
+<_ISCO Version_>				[Version of ISCO used for occupations] </_ISCO Version_>
+<_OCCUP National_>				[National occupation classification used] </_OCCUP National_>
+<_ISIC Version_>				[Version of ISIC used for industries] </_ISIC Version_>
+<_INDUS National_>				[National industry classification used] </_INDUS National_>
 
 -----------------------------------------------------------------------
 <_Version Control_>
@@ -108,6 +108,11 @@ local out_file "`level_2_harm'_ALL.dta"
 	label var survey "Survey type"
 *</_survey_>
 
+*<_dict_v_>
+	gen byte dict_v = 2
+	label var dict_v "GLD data dictionary version"
+*</_dict_v_>
+
 
 *<_icls_v_>
 	gen icls_v = "ICLS-[##]"
@@ -116,6 +121,7 @@ local out_file "`level_2_harm'_ALL.dta"
 
 
 *<_isced_version_>
+	* Use "isced_1997" or "isced_2011" according to the survey documentation.
 	gen isced_version = ""
 	label var isced_version "Version of ISCED used for educat_isced"
 *</_isced_version_>
@@ -370,7 +376,7 @@ local out_file "`level_2_harm'_ALL.dta"
 *<_relationharm_>
 	gen relationharm = .
 	label var relationharm "Relationship to the head of household - Harmonized"
-	la de lblrelationharm  1 "Head of household" 2 "Spouse" 3 "Children" 4 "Parents" 5 "Other relatives" 6 "Other and non-relatives"
+	la de lblrelationharm  1 "Head of household" 2 "Spouse" 3 "Children" 4 "Parents" 5 "Other relatives" 6 "Non-relatives"
 	label values relationharm  lblrelationharm
 *</_relationharm_>
 
@@ -501,7 +507,7 @@ local out_file "`level_2_harm'_ALL.dta"
 *<_migrated_from_country_>
 	gen migrated_from_country = ""
 	replace migrated_from_country = "" if migrated_binary != 1
-	label var migrated_from_country "Code of migration country (ISO 3 Letter Code)"
+	label var migrated_from_country "Country of origin (ISO three-letter code) or reported region"
 *</_migrated_from_country_>
 
 
@@ -561,7 +567,7 @@ Education module is only asked to those XX and older.
 
 *<_educat7_>
 	gen byte educat7 = .
-	label var educat7 "Level of education 1"
+	label var educat7 "Level of education (7 categories)"
 	la de lbleducat7 1 "No education" 2 "Primary incomplete" 3 "Primary complete" 4 "Secondary incomplete" 5 "Secondary complete" 6 "Higher than secondary but not university" 7 "University incomplete or complete"
 	label values educat7 lbleducat7
 *</_educat7_>
@@ -570,7 +576,7 @@ Education module is only asked to those XX and older.
 *<_educat5_>
 	gen byte educat5 = educat7
 	recode educat5 (4 = 3) (5 = 4) (6 7 = 5)
-	label var educat5 "Level of education 2"
+	label var educat5 "Level of education (5 categories)"
 	la de lbleducat5 1 "No education" 2 "Primary incomplete"  3 "Primary complete but secondary incomplete" 4 "Secondary complete" 5 "Some tertiary/post-secondary"
 	label values educat5 lbleducat5
 *</_educat5_>
@@ -579,7 +585,7 @@ Education module is only asked to those XX and older.
 *<_educat4_>
 	gen byte educat4 = educat7
 	recode educat4 (2 3 4 = 2) (5 = 3) (6 7 = 4)
-	label var educat4 "Level of education 3"
+	label var educat4 "Level of education (4 categories)"
 	la de lbleducat4 1 "No education" 2 "Primary" 3 "Secondary" 4 "Post-secondary"
 	label values educat4 lbleducat4
 *</_educat4_>
@@ -596,13 +602,23 @@ Education module is only asked to those XX and older.
 	label var educat_isced "ISCED standardised level of education"
 *</_educat_isced_>
 
+*<_educat_ilo_>
+	* Use educat_orig or all relevant original survey responses, as for educat7.
+	* Do not recode educat7, educat5, educat4 or educat_isced.
+	* Use 9 for explicit unknown, refused or not-stated responses, not for skips or missing data.
+	gen byte educat_ilo = .
+	label var educat_ilo "ILOSTAT broad education attainment level"
+	la de lbleducat_ilo 0 "Less than basic" 1 "Basic" 2 "Intermediate" 3 "Advanced" 9 "Level not stated or unknown"
+	label values educat_ilo lbleducat_ilo
+*</_educat_ilo_>
+
 
 *----------6.1: Education cleanup------------------------------*
 
 *<_% Correction min age_>
 
 ** Drop info for cases under the age for which questions to be asked (do not need a variable for this)
-local ed_vars "school literacy educy educat7 educat5 educat4 educat_orig educat_isced"
+local ed_vars "school literacy educy educat7 educat5 educat4 educat_orig educat_isced educat_ilo"
 
 foreach ed_var of local ed_vars {
 	cap confirm numeric variable `ed_var'
@@ -686,20 +702,28 @@ foreach ed_var of local ed_vars {
 *----------8.1: 7 day reference overall------------------------------*
 
 {
-*<_lstatus_>
-	gen byte lstatus = .
-	replace lstatus = . if age < minlaborage
-	label var lstatus "Labor status"
-	la de lbllstatus 1 "Employed" 2 "Unemployed" 3 "Non-LF"
-	label values lstatus lbllstatus
-*</_lstatus_>
+*<_lstatus_13_>
+	gen byte lstatus_13 = .
+	replace lstatus_13 = . if age < minlaborage
+	label var lstatus_13 "Labor status (ICLS-13), last 7 days"
+	la de lbllstatus 1 "Employed" 2 "Unemployed" 3 "Outside the labour force"
+	label values lstatus_13 lbllstatus
+*</_lstatus_13_>
+
+
+*<_lstatus_19_>
+	gen byte lstatus_19 = .
+	replace lstatus_19 = . if age < minlaborage
+	label var lstatus_19 "Labor status (ICLS-19), last 7 days"
+	label values lstatus_19 lbllstatus
+*</_lstatus_19_>
 
 
 *<_potential_lf_>
 	gen byte potential_lf = .
 	replace potential_lf = . if age < minlaborage & !missing(age)
-	replace potential_lf = . if lstatus != 3
-	label var potential_lf "Potential labour force status"
+	replace potential_lf = . if lstatus_13 != 3 & lstatus_19 != 3
+	label var potential_lf "Potential labour force status, last 7 days"
 	la de lblpotential_lf 0 "No" 1 "Yes"
 	label values potential_lf lblpotential_lf
 *</_potential_lf_>
@@ -708,8 +732,8 @@ foreach ed_var of local ed_vars {
 *<_underemployment_>
 	gen byte underemployment = .
 	replace underemployment = . if age < minlaborage & !missing(age)
-	replace underemployment = . if lstatus != 1
-	label var underemployment "Underemployment status"
+	replace underemployment = . if lstatus_13 != 1 & lstatus_19 != 1
+	label var underemployment "Underemployment status, last 7 days"
 	la de lblunderemployment 0 "No" 1 "Yes"
 	label values underemployment lblunderemployment
 *</_underemployment_>
@@ -717,24 +741,24 @@ foreach ed_var of local ed_vars {
 
 *<_nlfreason_>
 	gen byte nlfreason = .
-	replace nlfreason = . if lstatus != 3
-	label var nlfreason "Reason not in the labor force"
-	la de lblnlfreason 1 "Student" 2 "Housekeeper" 3 "Retired" 4 "Disabled" 5 "Other"
+	replace nlfreason = . if lstatus_13 != 3 & lstatus_19 != 3
+	label var nlfreason "Reason not in the labor force, last 7 days"
+	la de lblnlfreason 1 "Student" 2 "Household or care responsibilities" 3 "Retired" 4 "Disabled" 5 "Other" 9 "Unknown or not reported"
 	label values nlfreason lblnlfreason
 *</_nlfreason_>
 
 
 *<_unempldur_l_>
-	gen byte unempldur_l = .
-	replace unempldur_l = . if lstatus != 2
-	label var unempldur_l "Unemployment duration (months) lower bracket"
+	gen double unempldur_l = .
+	replace unempldur_l = . if lstatus_13 != 2 & lstatus_19 != 2
+	label var unempldur_l "Unemployment duration (months), lower bracket, 7-day recall"
 *</_unempldur_l_>
 
 
 *<_unempldur_u_>
-	gen byte unempldur_u = .
-	replace unempldur_u = . if lstatus != 2
-	label var unempldur_u "Unemployment duration (months) upper bracket"
+	gen double unempldur_u = .
+	replace unempldur_u = . if lstatus_13 != 2 & lstatus_19 != 2
+	label var unempldur_u "Unemployment duration (months), upper bracket, 7-day recall"
 *</_unempldur_u_>
 }
 
@@ -743,18 +767,74 @@ foreach ed_var of local ed_vars {
 
 
 {
+* ICLS-13 governs job-field eligibility. Do not clear job details because lstatus_19 differs.
 *<_empstat_>
+/* <_empstat_note>
+    Example only: adapt the source questions and codes to the survey.
+    main_farm = 1 confirms the person's main job was farming this week.
+    farm_use = 3 or 4 means mostly or entirely for the household's own consumption.
+    skipped_main = 1 confirms the ICLS-19 exclusion caused the main-job skip.
+    A "No" to market farming, item nonresponse or other own-use work (e.g. building
+    one's own house) never suffices. Do not use for secondary jobs or ICLS-19 results.
+    Code reported details first; use the examples below only for skipped items.
+</_empstat_note> */
+	* local farm_proxy "lstatus_13 == 1 & inlist(lstatus_19, 2, 3) & main_farm == 1 & inlist(farm_use, 3, 4) & skipped_main == 1"
 	gen byte empstat = .
-	replace empstat = . if lstatus != 1
-	label var empstat "Employment status during past week primary job 7 day recall"
+	replace empstat = . if lstatus_13 != 1
+	* replace empstat = 4 if `farm_proxy' & missing(empstat)
+	label var empstat "Employment status, primary job, 7-day recall"
 	la de lblempstat 1 "Paid employee" 2 "Non-paid employee" 3 "Employer" 4 "Self-employed" 5 "Other, workers not classifiable by status"
 	label values empstat lblempstat
 *</_empstat_>
 
 
+*<_empstat_icse18_1d_>
+	gen byte empstat_icse18_1d = .
+	replace empstat_icse18_1d = . if lstatus_13 != 1
+	* replace empstat_icse18_1d = 2 if `farm_proxy' & missing(empstat_icse18_1d)
+	label var empstat_icse18_1d "ICSE-18-A broad group, primary job 7-day recall"
+	la de lblempstat_icse18_1d 1 "Employers" 2 "Independent workers without employees" 3 "Dependent contractors" 4 "Employees" 5 "Contributing family workers"
+	label values empstat_icse18_1d lblempstat_icse18_1d
+*</_empstat_icse18_1d_>
+
+
+*<_empstat_icse18_2d_>
+	gen byte empstat_icse18_2d = .
+	replace empstat_icse18_2d = . if lstatus_13 != 1
+	* No detailed proxy: broad group 2 does not establish category 22.
+	label var empstat_icse18_2d "ICSE-18-A detailed category, primary job 7-day recall"
+	la de lblempstat_icse18_2d 11 "Employers in corporations" 12 "Employers in household market enterprises" 21 "Owner-operators of corporations without employees" 22 "Own-account workers in household market enterprises without employees" 30 "Dependent contractors" 41 "Permanent employees" 42 "Fixed-term employees" 43 "Short-term and casual employees" 44 "Paid apprentices, trainees and interns" 51 "Contributing family workers"
+	label values empstat_icse18_2d lblempstat_icse18_2d
+*</_empstat_icse18_2d_>
+
+
+*<_workloc_>
+	gen byte workloc = .
+	replace workloc = . if lstatus_13 != 1
+	label var workloc "Workplace location, primary job 7-day recall"
+	la de lblworkloc 1 "Employer's or own business premises" 2 "Own home" 3 "Client's premises" 4 "Farm or outdoor worksite" 5 "Mobile or no fixed workplace" 6 "Other location" 7 "Multiple locations, no main location" 9 "Unknown or not reported"
+	label values workloc lblworkloc
+*</_workloc_>
+
+
+*<_job_tenure_l_>
+	gen double job_tenure_l = .
+	replace job_tenure_l = . if lstatus_13 != 1
+	label var job_tenure_l "Job tenure lower limit (months), primary job 7-day recall"
+*</_job_tenure_l_>
+
+
+*<_job_tenure_u_>
+	gen double job_tenure_u = .
+	replace job_tenure_u = . if lstatus_13 != 1
+	label var job_tenure_u "Job tenure upper limit (months), primary job 7-day recall"
+*</_job_tenure_u_>
+
+
 *<_ocusec_>
 	gen byte ocusec = .
-	replace ocusec = . if lstatus != 1
+	replace ocusec = . if lstatus_13 != 1
+	* replace ocusec = 2 if `farm_proxy' & missing(ocusec)
 	label var ocusec "Sector of activity primary job 7 day recall"
 	la de lblocusec 1 "Public Sector, Central Government, Army" 2 "Private, NGO" 3 "State owned" 4 "Public or State-owned, but cannot distinguish"
 	label values ocusec lblocusec
@@ -763,13 +843,16 @@ foreach ed_var of local ed_vars {
 
 *<_industry_orig_>
 	gen industry_orig = ""
+	replace industry_orig = "" if lstatus_13 != 1
 	label var industry_orig "Original survey industry code, main job 7 day recall"
 *</_industry_orig_>
 
 
 *<_industrycat_isic_>
-	gen industrycat_isic = ""
-	replace industrycat_isic = "" if lstatus != 1
+	* Keep a section letter alone. Otherwise store four digits, e.g. division 01 as "0100".
+	gen str4 industrycat_isic = ""
+	replace industrycat_isic = "" if lstatus_13 != 1
+	* replace industrycat_isic = "0100" if `farm_proxy' & isic_version == "isic_4" & missing(industrycat_isic)
 	* Check that no errors --> using our universe check function, count should be 0 (no obs wrong)
 	* https://github.com/worldbank/gld/tree/main/Support/Z%20-%20GLD%20Ecosystem%20Tools/ISIC%20ISCO%20universe%20check
 	preserve 
@@ -786,15 +869,18 @@ foreach ed_var of local ed_vars {
 
 *<_industrycat10_>
 	gen byte industrycat10 = .
-	replace industrycat10 = . if lstatus != 1
+	replace industrycat10 = . if lstatus_13 != 1
+	* replace industrycat10 = 1 if `farm_proxy' & missing(industrycat10)
 	label var industrycat10 "1 digit industry classification, primary job 7 day recall"
-	la de lblindustrycat10 1 "Agriculture" 2 "Mining" 3 "Manufacturing" 4 "Public utilities" 5 "Construction"  6 "Commerce" 7 "Transport and Communications" 8 "Financial and Business Services" 9 "Public Administration" 10 "Other Services, Unspecified"
+	la de lblindustrycat10 1 "Agriculture, hunting, fishing, etc." 2 "Mining" 3 "Manufacturing" 4 "Public utility services" 5 "Construction" 6 "Commerce" 7 "Transport and Communications" 8 "Financial and Business Services" 9 "Public Administration" 10 "Other Services, Unspecified"
 	label values industrycat10 lblindustrycat10
 *</_industrycat10_>
 
 
 *<_industrycat4_>
+	* The own-consumption agriculture proxy carries through from industrycat10 as 1.
 	gen byte industrycat4 = industrycat10
+	replace industrycat4 = . if lstatus_13 != 1
 	recode industrycat4 (1 = 1) (2 3 4 5 = 2) (6 7 8 9 = 3) (10 = 4)
 	label var industrycat4 "Broad Economic Activities classification, primary job 7 day recall"
 	la de lblindustrycat4 1 "Agriculture" 2 "Industry" 3 "Services" 4 "Other"
@@ -804,13 +890,16 @@ foreach ed_var of local ed_vars {
 
 *<_occup_orig_>
 	gen occup_orig = ""
+	replace occup_orig = "" if lstatus_13 != 1
 	label var occup_orig "Original occupation record primary job 7 day recall"
 *</_occup_orig_>
 
 
 *<_occup_isco_>
-	gen occup_isco = ""
-	replace occup_isco = "" if lstatus != 1
+	* Append zeros on the right to reach four digits, e.g. sub-major group 63 as "6300".
+	gen str4 occup_isco = ""
+	replace occup_isco = "" if lstatus_13 != 1
+	* replace occup_isco = "6300" if `farm_proxy' & isco_version == "isco_2008" & missing(occup_isco)
 	* Check that no errors --> using our universe check function, count should be 0 (no obs wrong)
 	* https://github.com/worldbank/gld/tree/main/Support/Z%20-%20GLD%20Ecosystem%20Tools/ISIC%20ISCO%20universe%20check
 	preserve 
@@ -827,15 +916,18 @@ foreach ed_var of local ed_vars {
 
 *<_occup_>
 	gen byte occup = .
-	replace occup = . if lstatus != 1
+	replace occup = . if lstatus_13 != 1
+	* replace occup = 6 if `farm_proxy' & missing(occup)
 	label var occup "1 digit occupational classification, primary job 7 day recall"
-	la de lbloccup 1 "Managers" 2 "Professionals" 3 "Technicians" 4 "Clerks" 5 "Service and market sales workers" 6 "Skilled agricultural" 7 "Craft workers" 8 "Machine operators" 9 "Elementary occupations" 10 "Armed forces"  99 "Others"
+	la de lbloccup 1 "Managers" 2 "Professionals" 3 "Technicians and associate professionals" 4 "Clerical support workers" 5 "Service and sales workers" 6 "Skilled agricultural, forestry and fishery workers" 7 "Craft and related trades workers" 8 "Plant and machine operators, and assemblers" 9 "Elementary occupations" 10 "Armed forces occupations" 99 "Other/unspecified"
 	label values occup lbloccup
 *</_occup_>
 
 
 *<_occup_skill_>
+	* The own-consumption agriculture proxy (occup = 6) implies medium skill (2).
 	gen occup_skill = .
+	replace occup_skill = . if lstatus_13 != 1
 	replace occup_skill = 3 if inrange(occup, 1, 3)
 	replace occup_skill = 2 if inrange(occup, 4, 8)
 	replace occup_skill = 1 if occup == 9
@@ -847,7 +939,7 @@ foreach ed_var of local ed_vars {
 
 *<_wage_no_compen_>
 	gen double wage_no_compen = .
-	replace wage_no_compen = . if lstatus != 1
+	replace wage_no_compen = . if lstatus_13 != 1
 	label var wage_no_compen "Last wage payment primary job 7 day recall"
 *</_wage_no_compen_>
 
@@ -862,23 +954,31 @@ foreach ed_var of local ed_vars {
 </_unitwage_note> */
 
 	gen byte unitwage = .
+	replace unitwage = . if lstatus_13 != 1
 	replace unitwage = . if mi(wage_no_compen)
 	label var unitwage "Last wages' time unit primary job 7 day recall"
-	la de lblunitwage 1 "Daily" 2 "Weekly" 3 "Every two weeks" 4 "Bimonthly"  5 "Monthly" 6 "Trimester" 7 "Biannual" 8 "Annually" 9 "Hourly" 10 "Other"
+	la de lblunitwage 1 "Daily" 2 "Weekly" 3 "Every two weeks" 4 "Twice monthly" 5 "Monthly" 6 "Trimester" 7 "Biannual" 8 "Annually" 9 "Hourly" 10 "Other"
 	label values unitwage lblunitwage
 *</_unitwage_>
 
 
-*<_whours_>
-	gen whours = .
-	replace whours = . if lstatus != 1
-	label var whours "Hours of work in last week primary job 7 day recall"
-*</_whours_>
+*<_whours_act_>
+	gen double whours_act = .
+	replace whours_act = . if lstatus_13 != 1
+	label var whours_act "Actual hours worked primary job 7 day recall"
+*</_whours_act_>
+
+
+*<_whours_usu_>
+	gen double whours_usu = .
+	replace whours_usu = . if lstatus_13 != 1
+	label var whours_usu "Usual weekly hours primary job 7 day recall"
+*</_whours_usu_>
 
 
 *<_wmonths_>
 	gen wmonths = .
-	replace wmonths = . if lstatus != 1
+	replace wmonths = . if lstatus_13 != 1
 	label var wmonths "Months of work in past 12 months primary job 7 day recall"
 *</_wmonths_>
 
@@ -891,13 +991,14 @@ foreach ed_var of local ed_vars {
 
 </_wage_total_note> */
 	gen wage_total = .
+	replace wage_total = . if lstatus_13 != 1
 	label var wage_total "Annualized total wage primary job 7 day recall"
 *</_wage_total_>
 
 
 *<_contract_>
 	gen byte contract = .
-	replace contract = . if lstatus != 1
+	replace contract = . if lstatus_13 != 1
 	label var contract "Employment has contract primary job 7 day recall"
 	la de lblcontract 0 "Without contract" 1 "With contract"
 	label values contract lblcontract
@@ -906,7 +1007,7 @@ foreach ed_var of local ed_vars {
 
 *<_healthins_>
 	gen byte healthins = .
-	replace healthins = . if lstatus != 1
+	replace healthins = . if lstatus_13 != 1
 	label var healthins "Employment has health insurance primary job 7 day recall"
 	la de lblhealthins 0 "Without health insurance" 1 "With health insurance"
 	label values healthins lblhealthins
@@ -915,6 +1016,7 @@ foreach ed_var of local ed_vars {
 
 *<_socialsec_>
 	gen byte socialsec = .
+	replace socialsec = . if lstatus_13 != 1
 	label var socialsec "Employment has social security insurance primary job 7 day recall"
 	la de lblsocialsec 1 "With social security" 0 "Without social security"
 	label values socialsec lblsocialsec
@@ -923,7 +1025,7 @@ foreach ed_var of local ed_vars {
 
 *<_union_>
 	gen byte union = .
-	replace union = . if lstatus != 1
+	replace union = . if lstatus_13 != 1
 	label var union "Union membership at primary job 7 day recall"
 	la de lblunion 0 "Not union member" 1 "Union member"
 	label values union lblunion
@@ -932,14 +1034,14 @@ foreach ed_var of local ed_vars {
 
 *<_firmsize_l_>
 	gen firmsize_l = .
-	replace firmsize_l = . if lstatus != 1
+	replace firmsize_l = . if lstatus_13 != 1
 	label var firmsize_l "Firm size (lower bracket) primary job 7 day recall"
 *</_firmsize_l_>
 
 
 *<_firmsize_u_>
 	gen firmsize_u = .
-	replace firmsize_u = . if lstatus != 1
+	replace firmsize_u = . if lstatus_13 != 1
 	label var firmsize_u "Firm size (upper bracket) primary job 7 day recall"
 *</_firmsize_u_>
 
@@ -953,13 +1055,53 @@ foreach ed_var of local ed_vars {
 {
 *<_empstat_2_>
 	gen byte empstat_2 = .
-	label var empstat_2 "Employment status during past week secondary job 7 day recall"
+	replace empstat_2 = . if lstatus_13 != 1
+	label var empstat_2 "Employment status, secondary job, 7-day recall"
 	label values empstat_2 lblempstat
 *</_empstat_2_>
 
 
+*<_empstat_icse18_1d_2_>
+	gen byte empstat_icse18_1d_2 = .
+	replace empstat_icse18_1d_2 = . if lstatus_13 != 1
+	label var empstat_icse18_1d_2 "ICSE-18-A broad group, secondary job 7-day recall"
+	label values empstat_icse18_1d_2 lblempstat_icse18_1d
+*</_empstat_icse18_1d_2_>
+
+
+*<_empstat_icse18_2d_2_>
+	gen byte empstat_icse18_2d_2 = .
+	replace empstat_icse18_2d_2 = . if lstatus_13 != 1
+	label var empstat_icse18_2d_2 "ICSE-18-A detailed category, secondary job 7-day recall"
+	label values empstat_icse18_2d_2 lblempstat_icse18_2d
+*</_empstat_icse18_2d_2_>
+
+
+*<_workloc_2_>
+	gen byte workloc_2 = .
+	replace workloc_2 = . if lstatus_13 != 1
+	label var workloc_2 "Workplace location, secondary job 7-day recall"
+	label values workloc_2 lblworkloc
+*</_workloc_2_>
+
+
+*<_job_tenure_l_2_>
+	gen double job_tenure_l_2 = .
+	replace job_tenure_l_2 = . if lstatus_13 != 1
+	label var job_tenure_l_2 "Job tenure lower limit (months), secondary job 7-day recall"
+*</_job_tenure_l_2_>
+
+
+*<_job_tenure_u_2_>
+	gen double job_tenure_u_2 = .
+	replace job_tenure_u_2 = . if lstatus_13 != 1
+	label var job_tenure_u_2 "Job tenure upper limit (months), secondary job 7-day recall"
+*</_job_tenure_u_2_>
+
+
 *<_ocusec_2_>
 	gen byte ocusec_2 = .
+	replace ocusec_2 = . if lstatus_13 != 1
 	label var ocusec_2 "Sector of activity secondary job 7 day recall"
 	label values ocusec_2 lblocusec
 *</_ocusec_2_>
@@ -967,18 +1109,22 @@ foreach ed_var of local ed_vars {
 
 *<_industry_orig_2_>
 	gen industry_orig_2 = ""
+	replace industry_orig_2 = "" if lstatus_13 != 1
 	label var industry_orig_2 "Original survey industry code, secondary job 7 day recall"
 *</_industry_orig_2_>
 
 
 *<_industrycat_isic_2_>
-	gen industrycat_isic_2 = ""
+	* Use the second job's own data (division 01 as "0100"), never the main-job proxy.
+	gen str4 industrycat_isic_2 = ""
+	replace industrycat_isic_2 = "" if lstatus_13 != 1
 	label var industrycat_isic_2 "ISIC code of secondary job 7 day recall"
 *</_industrycat_isic_2_>
 
 
 *<_industrycat10_2_>
 	gen byte industrycat10_2 = .
+	replace industrycat10_2 = . if lstatus_13 != 1
 	label var industrycat10_2 "1 digit industry classification, secondary job 7 day recall"
 	label values industrycat10_2 lblindustrycat10
 *</_industrycat10_2_>
@@ -986,6 +1132,7 @@ foreach ed_var of local ed_vars {
 
 *<_industrycat4_2_>
 	gen byte industrycat4_2 = industrycat10_2
+	replace industrycat4_2 = . if lstatus_13 != 1
 	recode industrycat4_2 (1 = 1) (2 3 4 5 = 2) (6 7 8 9 = 3) (10 = 4)
 	label var industrycat4_2 "Broad Economic Activities classification, secondary job 7 day recall"
 	label values industrycat4_2 lblindustrycat4
@@ -994,18 +1141,22 @@ foreach ed_var of local ed_vars {
 
 *<_occup_orig_2_>
 	gen occup_orig_2 = ""
+	replace occup_orig_2 = "" if lstatus_13 != 1
 	label var occup_orig_2 "Original occupation record secondary job 7 day recall"
 *</_occup_orig_2_>
 
 
 *<_occup_isco_2_>
-	gen occup_isco_2 = ""
+	* Use the second job's own data (sub-major group 63 as "6300"), never the main-job proxy.
+	gen str4 occup_isco_2 = ""
+	replace occup_isco_2 = "" if lstatus_13 != 1
 	label var occup_isco_2 "ISCO code of secondary job 7 day recall"
 *</_occup_isco_2_>
 
 
 *<_occup_2_>
 	gen byte occup_2 = .
+	replace occup_2 = . if lstatus_13 != 1
 	label var occup_2 "1 digit occupational classification secondary job 7 day recall"
 	label values occup_2 lbloccup
 *</_occup_2_>
@@ -1013,6 +1164,7 @@ foreach ed_var of local ed_vars {
 
 *<_occup_skill_2_>
 	gen occup_skill_2 = .
+	replace occup_skill_2 = . if lstatus_13 != 1
 	replace occup_skill_2 = 3 if inrange(occup_2, 1, 3)
 	replace occup_skill_2 = 2 if inrange(occup_2, 4, 8)
 	replace occup_skill_2 = 1 if occup_2 == 9
@@ -1024,43 +1176,57 @@ foreach ed_var of local ed_vars {
 
 *<_wage_no_compen_2_>
 	gen double wage_no_compen_2 = .
+	replace wage_no_compen_2 = . if lstatus_13 != 1
 	label var wage_no_compen_2 "Last wage payment secondary job 7 day recall"
 *</_wage_no_compen_2_>
 
 
 *<_unitwage_2_>
 	gen byte unitwage_2 = .
+	replace unitwage_2 = . if lstatus_13 != 1
 	label var unitwage_2 "Last wages' time unit secondary job 7 day recall"
 	label values unitwage_2 lblunitwage
 *</_unitwage_2_>
 
 
-*<_whours_2_>
-	gen whours_2 = .
-	label var whours_2 "Hours of work in last week secondary job 7 day recall"
-*</_whours_2_>
+*<_whours_act_2_>
+	gen double whours_act_2 = .
+	replace whours_act_2 = . if lstatus_13 != 1
+	label var whours_act_2 "Actual hours worked secondary job 7 day recall"
+*</_whours_act_2_>
+
+
+*<_whours_usu_2_>
+	gen double whours_usu_2 = .
+	replace whours_usu_2 = . if lstatus_13 != 1
+	label var whours_usu_2 "Usual weekly hours secondary job 7 day recall"
+*</_whours_usu_2_>
 
 
 *<_wmonths_2_>
 	gen wmonths_2 = .
+	replace wmonths_2 = . if lstatus_13 != 1
 	label var wmonths_2 "Months of work in past 12 months secondary job 7 day recall"
 *</_wmonths_2_>
 
 
 *<_wage_total_2_>
 	gen wage_total_2 = .
+	replace wage_total_2 = . if lstatus_13 != 1
 	label var wage_total_2 "Annualized total wage secondary job 7 day recall"
 *</_wage_total_2_>
 
 
 *<_firmsize_l_2_>
 	gen firmsize_l_2 = .
+	replace firmsize_l_2 = . if lstatus_13 != 1
 	label var firmsize_l_2 "Firm size (lower bracket) secondary job 7 day recall"
 *</_firmsize_l_2_>
 
 
 *<_firmsize_u_2_>
 	gen firmsize_u_2 = .
+	replace firmsize_u_2 = . if lstatus_13 != 1
 	label var firmsize_u_2 "Firm size (upper bracket) secondary job 7 day recall"
 *</_firmsize_u_2_>
 
@@ -1111,19 +1277,27 @@ foreach ed_var of local ed_vars {
 
 {
 
-*<_lstatus_year_>
-	gen byte lstatus_year = .
-	replace lstatus_year = . if age < minlaborage & !missing(age)
-	label var lstatus_year "Labor status during last year"
-	la de lbllstatus_year 1 "Employed" 2 "Unemployed" 3 "Non-LF"
-	label values lstatus_year lbllstatus_year
-*</_lstatus_year_>
+*<_lstatus_13_year_>
+	gen byte lstatus_13_year = .
+	replace lstatus_13_year = . if age < minlaborage & !missing(age)
+	label var lstatus_13_year "Labor status (ICLS-13), last 12 months"
+	la de lbllstatus_year 1 "Employed" 2 "Unemployed" 3 "Outside the labour force"
+	label values lstatus_13_year lbllstatus_year
+*</_lstatus_13_year_>
+
+
+*<_lstatus_19_year_>
+	gen byte lstatus_19_year = .
+	replace lstatus_19_year = . if age < minlaborage & !missing(age)
+	label var lstatus_19_year "Labor status (ICLS-19), last 12 months"
+	label values lstatus_19_year lbllstatus_year
+*</_lstatus_19_year_>
 
 *<_potential_lf_year_>
 	gen byte potential_lf_year = .
 	replace potential_lf_year = . if age < minlaborage & !missing(age)
-	replace potential_lf_year = . if lstatus_year != 3
-	label var potential_lf_year "Potential labour force status"
+	replace potential_lf_year = . if lstatus_13_year != 3 & lstatus_19_year != 3
+	label var potential_lf_year "Potential labour force status, last 12 months"
 	la de lblpotential_lf_year 0 "No" 1 "Yes"
 	label values potential_lf_year lblpotential_lf_year
 *</_potential_lf_year_>
@@ -1132,8 +1306,8 @@ foreach ed_var of local ed_vars {
 *<_underemployment_year_>
 	gen byte underemployment_year = .
 	replace underemployment_year = . if age < minlaborage & !missing(age)
-	replace underemployment_year = . if lstatus_year != 1
-	label var underemployment_year "Underemployment status"
+	replace underemployment_year = . if lstatus_13_year != 1 & lstatus_19_year != 1
+	label var underemployment_year "Underemployment status, last 12 months"
 	la de lblunderemployment_year 0 "No" 1 "Yes"
 	label values underemployment_year lblunderemployment_year
 *</_underemployment_year_>
@@ -1141,21 +1315,24 @@ foreach ed_var of local ed_vars {
 
 *<_nlfreason_year_>
 	gen byte nlfreason_year = .
-	label var nlfreason_year "Reason not in the labor force"
-	la de lblnlfreason_year 1 "Student" 2 "Housekeeper" 3 "Retired" 4 "Disabled" 5 "Other"
+	replace nlfreason_year = . if lstatus_13_year != 3 & lstatus_19_year != 3
+	label var nlfreason_year "Reason not in the labor force, last 12 months"
+	la de lblnlfreason_year 1 "Student" 2 "Household or care responsibilities" 3 "Retired" 4 "Disabled" 5 "Other" 9 "Unknown or not reported"
 	label values nlfreason_year lblnlfreason_year
 *</_nlfreason_year_>
 
 
 *<_unempldur_l_year_>
-	gen byte unempldur_l_year = .
-	label var unempldur_l_year "Unemployment duration (months) lower bracket"
+	gen double unempldur_l_year = .
+	replace unempldur_l_year = . if lstatus_13_year != 2 & lstatus_19_year != 2
+	label var unempldur_l_year "Unemployment duration (months), lower bracket, 12-month recall"
 *</_unempldur_l_year_>
 
 
 *<_unempldur_u_year_>
-	gen byte unempldur_u_year = .
-	label var unempldur_u_year "Unemployment duration (months) upper bracket"
+	gen double unempldur_u_year = .
+	replace unempldur_u_year = . if lstatus_13_year != 2 & lstatus_19_year != 2
+	label var unempldur_u_year "Unemployment duration (months), upper bracket, 12-month recall"
 *</_unempldur_u_year_>
 
 }
@@ -1165,14 +1342,64 @@ foreach ed_var of local ed_vars {
 {
 
 *<_empstat_year_>
+/* <_empstat_year_note>
+    Apply the own-consumption agriculture example only if the annual questions
+    independently confirm the main farming job, its purpose and the ICLS-19 skip.
+    Never carry the weekly proxy into annual fields or apply it to other own-use work.
+</_empstat_year_note> */
+	* local farm_proxy_year "lstatus_13_year == 1 & inlist(lstatus_19_year, 2, 3) & main_farm_year == 1 & inlist(farm_use_year, 3, 4) & skipped_main_year == 1"
 	gen byte empstat_year = .
-	label var empstat_year "Employment status during past week primary job 12 month recall"
+	replace empstat_year = . if lstatus_13_year != 1
+	* replace empstat_year = 4 if `farm_proxy_year' & missing(empstat_year)
+	label var empstat_year "Employment status, primary job, 12-month recall"
 	la de lblempstat_year 1 "Paid employee" 2 "Non-paid employee" 3 "Employer" 4 "Self-employed" 5 "Other, workers not classifiable by status"
 	label values empstat_year lblempstat_year
 *</_empstat_year_>
 
+
+*<_empstat_icse18_1d_year_>
+	gen byte empstat_icse18_1d_year = .
+	replace empstat_icse18_1d_year = . if lstatus_13_year != 1
+	* replace empstat_icse18_1d_year = 2 if `farm_proxy_year' & missing(empstat_icse18_1d_year)
+	label var empstat_icse18_1d_year "ICSE-18-A broad group, primary job 12-month recall"
+	label values empstat_icse18_1d_year lblempstat_icse18_1d
+*</_empstat_icse18_1d_year_>
+
+
+*<_empstat_icse18_2d_year_>
+	gen byte empstat_icse18_2d_year = .
+	replace empstat_icse18_2d_year = . if lstatus_13_year != 1
+	* No detailed proxy: broad group 2 does not establish category 22.
+	label var empstat_icse18_2d_year "ICSE-18-A detailed category, primary job 12-month recall"
+	label values empstat_icse18_2d_year lblempstat_icse18_2d
+*</_empstat_icse18_2d_year_>
+
+
+*<_workloc_year_>
+	gen byte workloc_year = .
+	replace workloc_year = . if lstatus_13_year != 1
+	label var workloc_year "Workplace location, primary job 12-month recall"
+	label values workloc_year lblworkloc
+*</_workloc_year_>
+
+
+*<_job_tenure_l_year_>
+	gen double job_tenure_l_year = .
+	replace job_tenure_l_year = . if lstatus_13_year != 1
+	label var job_tenure_l_year "Job tenure lower limit (months), primary job 12-month recall"
+*</_job_tenure_l_year_>
+
+
+*<_job_tenure_u_year_>
+	gen double job_tenure_u_year = .
+	replace job_tenure_u_year = . if lstatus_13_year != 1
+	label var job_tenure_u_year "Job tenure upper limit (months), primary job 12-month recall"
+*</_job_tenure_u_year_>
+
 *<_ocusec_year_>
 	gen byte ocusec_year = .
+	replace ocusec_year = . if lstatus_13_year != 1
+	* replace ocusec_year = 2 if `farm_proxy_year' & missing(ocusec_year)
 	label var ocusec_year "Sector of activity primary job 12 month recall"
 	la de lblocusec_year 1 "Public Sector, Central Government, Army" 2 "Private, NGO" 3 "State owned" 4 "Public or State-owned, but cannot distinguish"
 	label values ocusec_year lblocusec_year
@@ -1180,12 +1407,16 @@ foreach ed_var of local ed_vars {
 
 *<_industry_orig_year_>
 	gen industry_orig_year = ""
+	replace industry_orig_year = "" if lstatus_13_year != 1
 	label var industry_orig_year "Original industry record main job 12 month recall"
 *</_industry_orig_year_>
 
 
 *<_industrycat_isic_year_>
-	gen industrycat_isic_year = ""
+	* Same format as industrycat_isic: division 01 as "0100".
+	gen str4 industrycat_isic_year = ""
+	replace industrycat_isic_year = "" if lstatus_13_year != 1
+	* replace industrycat_isic_year = "0100" if `farm_proxy_year' & isic_version == "isic_4" & missing(industrycat_isic_year)
 
 	* Check that no errors --> using our universe check function, count should be 0 (no obs wrong)
 	* https://github.com/worldbank/gld/tree/main/Support/Z%20-%20GLD%20Ecosystem%20Tools/ISIC%20ISCO%20universe%20check
@@ -1202,14 +1433,18 @@ foreach ed_var of local ed_vars {
 
 *<_industrycat10_year_>
 	gen byte industrycat10_year = .
+	replace industrycat10_year = . if lstatus_13_year != 1
+	* replace industrycat10_year = 1 if `farm_proxy_year' & missing(industrycat10_year)
 	label var industrycat10_year "1 digit industry classification, primary job 12 month recall"
-	la de lblindustrycat10_year 1 "Agriculture" 2 "Mining" 3 "Manufacturing" 4 "Public utilities" 5 "Construction"  6 "Commerce" 7 "Transport and Communications" 8 "Financial and Business Services" 9 "Public Administration" 10 "Other Services, Unspecified"
+	la de lblindustrycat10_year 1 "Agriculture, hunting, fishing, etc." 2 "Mining" 3 "Manufacturing" 4 "Public utility services" 5 "Construction" 6 "Commerce" 7 "Transport and Communications" 8 "Financial and Business Services" 9 "Public Administration" 10 "Other Services, Unspecified"
 	label values industrycat10_year lblindustrycat10_year
 *</_industrycat10_year_>
 
 
 *<_industrycat4_year_>
+	* The own-consumption agriculture proxy carries through from industrycat10_year as 1.
 	gen byte industrycat4_year = industrycat10_year
+	replace industrycat4_year = . if lstatus_13_year != 1
 	recode industrycat4_year (1 = 1) (2 3 4 5 = 2) (6 7 8 9 = 3) (10 = 4)
 	label var industrycat4_year "Broad Economic Activities classification, primary job 12 month recall"
 	la de lblindustrycat4_year 1 "Agriculture" 2 "Industry" 3 "Services" 4 "Other"
@@ -1219,12 +1454,16 @@ foreach ed_var of local ed_vars {
 
 *<_occup_orig_year_>
 	gen occup_orig_year = ""
+	replace occup_orig_year = "" if lstatus_13_year != 1
 	label var occup_orig_year "Original occupation record primary job 12 month recall"
 *</_occup_orig_year_>
 
 
 *<_occup_isco_year_>
-	gen occup_isco_year = ""
+	* Same format as occup_isco: sub-major group 63 as "6300".
+	gen str4 occup_isco_year = ""
+	replace occup_isco_year = "" if lstatus_13_year != 1
+	* replace occup_isco_year = "6300" if `farm_proxy_year' & isco_version == "isco_2008" & missing(occup_isco_year)
 
 	* Check that no errors --> using our universe check function, count should be 0 (no obs wrong)
 	* https://github.com/worldbank/gld/tree/main/Support/Z%20-%20GLD%20Ecosystem%20Tools/ISIC%20ISCO%20universe%20check
@@ -1242,14 +1481,18 @@ foreach ed_var of local ed_vars {
 
 *<_occup_year_>
 	gen byte occup_year = .
+	replace occup_year = . if lstatus_13_year != 1
+	* replace occup_year = 6 if `farm_proxy_year' & missing(occup_year)
 	label var occup_year "1 digit occupational classification, primary job 12 month recall"
-	la de lbloccup_year 1 "Managers" 2 "Professionals" 3 "Technicians" 4 "Clerks" 5 "Service and market sales workers" 6 "Skilled agricultural" 7 "Craft workers" 8 "Machine operators" 9 "Elementary occupations" 10 "Armed forces"  99 "Others"
+	la de lbloccup_year 1 "Managers" 2 "Professionals" 3 "Technicians and associate professionals" 4 "Clerical support workers" 5 "Service and sales workers" 6 "Skilled agricultural, forestry and fishery workers" 7 "Craft and related trades workers" 8 "Plant and machine operators, and assemblers" 9 "Elementary occupations" 10 "Armed forces occupations" 99 "Other/unspecified"
 	label values occup_year lbloccup_year
 *</_occup_year_>
 
 
 *<_occup_skill_year_>
+	* The own-consumption agriculture proxy (occup_year = 6) implies medium skill (2).
 	gen occup_skill_year = .
+	replace occup_skill_year = . if lstatus_13_year != 1
 	replace occup_skill_year = 3 if inrange(occup_year, 1, 3)
 	replace occup_skill_year = 2 if inrange(occup_year, 4, 8)
 	replace occup_skill_year = 1 if occup_year == 9
@@ -1261,38 +1504,51 @@ foreach ed_var of local ed_vars {
 
 *<_wage_no_compen_year_> --- this var has the same name as other and when quoted in the keep and order codes is repeated.
 	gen double wage_no_compen_year = .
+	replace wage_no_compen_year = . if lstatus_13_year != 1
 	label var wage_no_compen_year "Last wage payment primary job 12 month recall"
 *</_wage_no_compen_year_>
 
 
 *<_unitwage_year_>
 	gen byte unitwage_year = .
+	replace unitwage_year = . if lstatus_13_year != 1
 	label var unitwage_year "Last wages' time unit primary job 12 month recall"
-	la de lblunitwage_year 1 "Daily" 2 "Weekly" 3 "Every two weeks" 4 "Bimonthly"  5 "Monthly" 6 "Trimester" 7 "Biannual" 8 "Annually" 9 "Hourly" 10 "Other"
+	la de lblunitwage_year 1 "Daily" 2 "Weekly" 3 "Every two weeks" 4 "Twice monthly" 5 "Monthly" 6 "Trimester" 7 "Biannual" 8 "Annually" 9 "Hourly" 10 "Other"
 	label values unitwage_year lblunitwage_year
 *</_unitwage_year_>
 
 
-*<_whours_year_>
-	gen whours_year = .
-	label var whours_year "Hours of work in last week primary job 12 month recall"
-*</_whours_year_>
+*<_whours_act_year_>
+	gen double whours_act_year = .
+	replace whours_act_year = . if lstatus_13_year != 1
+	label var whours_act_year "Actual hours worked primary job 12 month recall"
+*</_whours_act_year_>
+
+
+*<_whours_usu_year_>
+	gen double whours_usu_year = .
+	replace whours_usu_year = . if lstatus_13_year != 1
+	label var whours_usu_year "Usual weekly hours primary job 12 month recall"
+*</_whours_usu_year_>
 
 
 *<_wmonths_year_>
 	gen wmonths_year = .
+	replace wmonths_year = . if lstatus_13_year != 1
 	label var wmonths_year "Months of work in past 12 months primary job 12 month recall"
 *</_wmonths_year_>
 
 
 *<_wage_total_year_>
 	gen wage_total_year = .
+	replace wage_total_year = . if lstatus_13_year != 1
 	label var wage_total_year "Annualized total wage primary job 12 month recall"
 *</_wage_total_year_>
 
 
 *<_contract_year_>
 	gen byte contract_year = .
+	replace contract_year = . if lstatus_13_year != 1
 	label var contract_year "Employment has contract primary job 12 month recall"
 	la de lblcontract_year 0 "Without contract" 1 "With contract"
 	label values contract_year lblcontract_year
@@ -1301,6 +1557,7 @@ foreach ed_var of local ed_vars {
 
 *<_healthins_year_>
 	gen byte healthins_year = .
+	replace healthins_year = . if lstatus_13_year != 1
 	label var healthins_year "Employment has health insurance primary job 12 month recall"
 	la de lblhealthins_year 0 "Without health insurance" 1 "With health insurance"
 	label values healthins_year lblhealthins_year
@@ -1309,6 +1566,7 @@ foreach ed_var of local ed_vars {
 
 *<_socialsec_year_>
 	gen byte socialsec_year = .
+	replace socialsec_year = . if lstatus_13_year != 1
 	label var socialsec_year "Employment has social security insurance primary job 12 month recall"
 	la de lblsocialsec_year 1 "With social security" 0 "Without social security"
 	label values socialsec_year lblsocialsec_year
@@ -1317,6 +1575,7 @@ foreach ed_var of local ed_vars {
 
 *<_union_year_>
 	gen byte union_year = .
+	replace union_year = . if lstatus_13_year != 1
 	label var union_year "Union membership at primary job 12 month recall"
 	la de lblunion_year 0 "Not union member" 1 "Union member"
 	label values union_year lblunion_year
@@ -1325,12 +1584,14 @@ foreach ed_var of local ed_vars {
 
 *<_firmsize_l_year_>
 	gen firmsize_l_year = .
+	replace firmsize_l_year = . if lstatus_13_year != 1
 	label var firmsize_l_year "Firm size (lower bracket) primary job 12 month recall"
 *</_firmsize_l_year_>
 
 
 *<_firmsize_u_year_>
 	gen firmsize_u_year = .
+	replace firmsize_u_year = . if lstatus_13_year != 1
 	label var firmsize_u_year "Firm size (upper bracket) primary job 12 month recall"
 *</_firmsize_u_year_>
 
@@ -1343,13 +1604,53 @@ foreach ed_var of local ed_vars {
 
 *<_empstat_2_year_>
 	gen byte empstat_2_year = .
-	label var empstat_2_year "Employment status during past week secondary job 12 month recall"
+	replace empstat_2_year = . if lstatus_13_year != 1
+	label var empstat_2_year "Employment status, secondary job, 12-month recall"
 	label values empstat_2_year lblempstat_year
 *</_empstat_2_year_>
 
 
+*<_empstat_icse18_1d_2_year_>
+	gen byte empstat_icse18_1d_2_year = .
+	replace empstat_icse18_1d_2_year = . if lstatus_13_year != 1
+	label var empstat_icse18_1d_2_year "ICSE-18-A broad group, secondary job 12-month recall"
+	label values empstat_icse18_1d_2_year lblempstat_icse18_1d
+*</_empstat_icse18_1d_2_year_>
+
+
+*<_empstat_icse18_2d_2_year_>
+	gen byte empstat_icse18_2d_2_year = .
+	replace empstat_icse18_2d_2_year = . if lstatus_13_year != 1
+	label var empstat_icse18_2d_2_year "ICSE-18-A detailed category, secondary job 12-month recall"
+	label values empstat_icse18_2d_2_year lblempstat_icse18_2d
+*</_empstat_icse18_2d_2_year_>
+
+
+*<_workloc_2_year_>
+	gen byte workloc_2_year = .
+	replace workloc_2_year = . if lstatus_13_year != 1
+	label var workloc_2_year "Workplace location, secondary job 12-month recall"
+	label values workloc_2_year lblworkloc
+*</_workloc_2_year_>
+
+
+*<_job_tenure_l_2_year_>
+	gen double job_tenure_l_2_year = .
+	replace job_tenure_l_2_year = . if lstatus_13_year != 1
+	label var job_tenure_l_2_year "Job tenure lower limit (months), secondary job 12-month recall"
+*</_job_tenure_l_2_year_>
+
+
+*<_job_tenure_u_2_year_>
+	gen double job_tenure_u_2_year = .
+	replace job_tenure_u_2_year = . if lstatus_13_year != 1
+	label var job_tenure_u_2_year "Job tenure upper limit (months), secondary job 12-month recall"
+*</_job_tenure_u_2_year_>
+
+
 *<_ocusec_2_year_>
 	gen byte ocusec_2_year = .
+	replace ocusec_2_year = . if lstatus_13_year != 1
 	label var ocusec_2_year "Sector of activity secondary job 12 month recall"
 	la de lblocusec_2_year 1 "Public Sector, Central Government, Army" 2 "Private, NGO" 3 "State owned" 4 "Public or State-owned, but cannot distinguish"
 	label values ocusec_2_year lblocusec_2_year
@@ -1358,18 +1659,22 @@ foreach ed_var of local ed_vars {
 
 *<_industry_orig_2_year_>
 	gen industry_orig_2_year = ""
+	replace industry_orig_2_year = "" if lstatus_13_year != 1
 	label var industry_orig_2_year "Original survey industry code, secondary job 12 month recall"
 *</_industry_orig_2_year_>
 
 
 *<_industrycat_isic_2_year_>
-	gen industrycat_isic_2_year = ""
+	* Use the annual second job's own data (division 01 as "0100"), never the main-job proxy.
+	gen str4 industrycat_isic_2_year = ""
+	replace industrycat_isic_2_year = "" if lstatus_13_year != 1
 	label var industrycat_isic_2_year "ISIC code of secondary job 12 month recall"
 *</_industrycat_isic_2_year_>
 
 
 *<_industrycat10_2_year_>
 	gen byte industrycat10_2_year = .
+	replace industrycat10_2_year = . if lstatus_13_year != 1
 	label var industrycat10_2_year "1 digit industry classification, secondary job 12 month recall"
 	label values industrycat10_2_year lblindustrycat10_year
 *</_industrycat10_2_year_>
@@ -1377,6 +1682,7 @@ foreach ed_var of local ed_vars {
 
 *<_industrycat4_2_year_>
 	gen byte industrycat4_2_year = industrycat10_2_year
+	replace industrycat4_2_year = . if lstatus_13_year != 1
 	recode industrycat4_2_year (1 = 1) (2 3 4 5 = 2) (6 7 8 9 = 3) (10 = 4)
 	label var industrycat4_2_year "Broad Economic Activities classification, secondary job 12 month recall"
 	label values industrycat4_2_year lblindustrycat4_year
@@ -1385,18 +1691,22 @@ foreach ed_var of local ed_vars {
 
 *<_occup_orig_2_year_>
 	gen occup_orig_2_year = ""
+	replace occup_orig_2_year = "" if lstatus_13_year != 1
 	label var occup_orig_2_year "Original occupation record secondary job 12 month recall"
 *</_occup_orig_2_year_>
 
 
 *<_occup_isco_2_year_>
-	gen occup_isco_2_year = ""
+	* Use the annual second job's own data (sub-major group 63 as "6300"), never the main-job proxy.
+	gen str4 occup_isco_2_year = ""
+	replace occup_isco_2_year = "" if lstatus_13_year != 1
 	label var occup_isco_2_year "ISCO code of secondary job 12 month recall"
 *</_occup_isco_2_year_>
 
 
 *<_occup_2_year_>
 	gen byte occup_2_year = .
+	replace occup_2_year = . if lstatus_13_year != 1
 	label var occup_2_year "1 digit occupational classification, secondary job 12 month recall"
 	label values occup_2_year lbloccup_year
 *</_occup_2_year_>
@@ -1404,6 +1714,7 @@ foreach ed_var of local ed_vars {
 
 *<_occup_skill_2_year_>
 	gen occup_skill_2_year = .
+	replace occup_skill_2_year = . if lstatus_13_year != 1
 	replace occup_skill_2_year = 3 if inrange(occup_2_year, 1, 3)
 	replace occup_skill_2_year = 2 if inrange(occup_2_year, 4, 8)
 	replace occup_skill_2_year = 1 if occup_2_year == 9
@@ -1415,42 +1726,56 @@ foreach ed_var of local ed_vars {
 
 *<_wage_no_compen_2_year_>
 	gen double wage_no_compen_2_year = .
+	replace wage_no_compen_2_year = . if lstatus_13_year != 1
 	label var wage_no_compen_2_year "Last wage payment secondary job 12 month recall"
 *</_wage_no_compen_2_year_>
 
 
 *<_unitwage_2_year_>
 	gen byte unitwage_2_year = .
+	replace unitwage_2_year = . if lstatus_13_year != 1
 	label var unitwage_2_year "Last wages' time unit secondary job 12 month recall"
 	label values unitwage_2_year lblunitwage_year
 *</_unitwage_2_year_>
 
 
-*<_whours_2_year_>
-	gen whours_2_year = .
-	label var whours_2_year "Hours of work in last week secondary job 12 month recall"
-*</_whours_2_year_>
+*<_whours_act_2_year_>
+	gen double whours_act_2_year = .
+	replace whours_act_2_year = . if lstatus_13_year != 1
+	label var whours_act_2_year "Actual hours worked secondary job 12 month recall"
+*</_whours_act_2_year_>
+
+
+*<_whours_usu_2_year_>
+	gen double whours_usu_2_year = .
+	replace whours_usu_2_year = . if lstatus_13_year != 1
+	label var whours_usu_2_year "Usual weekly hours secondary job 12 month recall"
+*</_whours_usu_2_year_>
 
 
 *<_wmonths_2_year_>
 	gen wmonths_2_year = .
+	replace wmonths_2_year = . if lstatus_13_year != 1
 	label var wmonths_2_year "Months of work in past 12 months secondary job 12 month recall"
 *</_wmonths_2_year_>
 
 
 *<_wage_total_2_year_>
 	gen wage_total_2_year = .
+	replace wage_total_2_year = . if lstatus_13_year != 1
 	label var wage_total_2_year "Annualized total wage secondary job 12 month recall"
 *</_wage_total_2_year_>
 
 *<_firmsize_l_2_year_>
 	gen firmsize_l_2_year = .
+	replace firmsize_l_2_year = . if lstatus_13_year != 1
 	label var firmsize_l_2_year "Firm size (lower bracket) secondary job 12 month recall"
 *</_firmsize_l_2_year_>
 
 
 *<_firmsize_u_2_year_>
 	gen firmsize_u_2_year = .
+	replace firmsize_u_2_year = . if lstatus_13_year != 1
 	label var firmsize_u_2_year "Firm size (upper bracket) secondary job 12 month recall"
 *</_firmsize_u_2_year_>
 
@@ -1530,7 +1855,7 @@ foreach ed_var of local ed_vars {
 *<_% Correction min age_>
 
 ** Drop info for cases under the age for which questions to be asked (do not need a variable for this)
-	local lab_vars "minlaborage lstatus nlfreason unempldur_l unempldur_u empstat ocusec industry_orig industrycat_isic industrycat10 industrycat4 occup_orig occup_isco occup_skill occup wage_no_compen unitwage whours wmonths wage_total contract healthins socialsec union firmsize_l firmsize_u empstat_2 ocusec_2 industry_orig_2 industrycat_isic_2 industrycat10_2 industrycat4_2 occup_orig_2 occup_isco_2 occup_skill_2 occup_2 wage_no_compen_2 unitwage_2 whours_2 wmonths_2 wage_total_2 firmsize_l_2 firmsize_u_2 t_hours_others t_wage_nocompen_others t_wage_others t_hours_total t_wage_nocompen_total t_wage_total lstatus_year nlfreason_year unempldur_l_year unempldur_u_year empstat_year ocusec_year industry_orig_year industrycat_isic_year industrycat10_year industrycat4_year occup_orig_year occup_isco_year occup_skill_year occup_year wage_no_compen_year unitwage_year whours_year wmonths_year wage_total_year contract_year healthins_year socialsec_year union_year firmsize_l_year firmsize_u_year empstat_2_year ocusec_2_year industry_orig_2_year industrycat_isic_2_year industrycat10_2_year industrycat4_2_year occup_orig_2_year occup_isco_2_year occup_skill_2_year occup_2_year wage_no_compen_2_year unitwage_2_year whours_2_year wmonths_2_year wage_total_2_year firmsize_l_2_year firmsize_u_2_year t_hours_others_year t_wage_nocompen_others_year t_wage_others_year t_hours_total_year t_wage_nocompen_total_year t_wage_total_year njobs t_hours_annual linc_nc laborincome"
+	local lab_vars "minlaborage lstatus_13 lstatus_19 potential_lf underemployment nlfreason unempldur_l unempldur_u empstat empstat_icse18_1d empstat_icse18_2d workloc job_tenure_l job_tenure_u ocusec industry_orig industrycat_isic industrycat10 industrycat4 occup_orig occup_isco occup_skill occup wage_no_compen unitwage whours_act whours_usu wmonths wage_total contract healthins socialsec union firmsize_l firmsize_u empstat_2 empstat_icse18_1d_2 empstat_icse18_2d_2 workloc_2 job_tenure_l_2 job_tenure_u_2 ocusec_2 industry_orig_2 industrycat_isic_2 industrycat10_2 industrycat4_2 occup_orig_2 occup_isco_2 occup_skill_2 occup_2 wage_no_compen_2 unitwage_2 whours_act_2 whours_usu_2 wmonths_2 wage_total_2 firmsize_l_2 firmsize_u_2 t_hours_others t_wage_nocompen_others t_wage_others t_hours_total t_wage_nocompen_total t_wage_total lstatus_13_year lstatus_19_year potential_lf_year underemployment_year nlfreason_year unempldur_l_year unempldur_u_year empstat_year empstat_icse18_1d_year empstat_icse18_2d_year workloc_year job_tenure_l_year job_tenure_u_year ocusec_year industry_orig_year industrycat_isic_year industrycat10_year industrycat4_year occup_orig_year occup_isco_year occup_skill_year occup_year wage_no_compen_year unitwage_year whours_act_year whours_usu_year wmonths_year wage_total_year contract_year healthins_year socialsec_year union_year firmsize_l_year firmsize_u_year empstat_2_year empstat_icse18_1d_2_year empstat_icse18_2d_2_year workloc_2_year job_tenure_l_2_year job_tenure_u_2_year ocusec_2_year industry_orig_2_year industrycat_isic_2_year industrycat10_2_year industrycat4_2_year occup_orig_2_year occup_isco_2_year occup_skill_2_year occup_2_year wage_no_compen_2_year unitwage_2_year whours_act_2_year whours_usu_2_year wmonths_2_year wage_total_2_year firmsize_l_2_year firmsize_u_2_year t_hours_others_year t_wage_nocompen_others_year t_wage_others_year t_hours_total_year t_wage_nocompen_total_year t_wage_total_year njobs t_hours_annual linc_nc laborincome"
 
 	foreach lab_var of local lab_vars {
 		cap confirm numeric variable `lab_var'
@@ -1555,13 +1880,13 @@ quietly{
 
 *<_% KEEP VARIABLES - ALL_>
 
-	keep countrycode survname survey icls_v isced_version isco_version isic_version year vermast veralt harmonization int_year int_month hhid pid weight weight_m weight_q psu ssu strata wave panel visit_no urban subnatid1 subnatid2 subnatid3 subnatidsurvey subnatid1_prev subnatid2_prev subnatid3_prev gaul_adm1_code gaul_adm2_code gaul_adm3_code hsize age male relationharm relationcs marital eye_dsablty hear_dsablty walk_dsablty conc_dsord slfcre_dsablty comm_dsablty migrated_mod_age migrated_ref_time migrated_binary migrated_years migrated_from_urban migrated_from_cat migrated_from_code migrated_from_country migrated_reason ed_mod_age school literacy educy educat7 educat5 educat4 educat_orig educat_isced vocational vocational_type vocational_length_l vocational_length_u vocational_field_orig vocational_financed minlaborage lstatus potential_lf underemployment nlfreason unempldur_l unempldur_u empstat ocusec industry_orig industrycat_isic industrycat10 industrycat4 occup_orig occup_isco occup_skill occup wage_no_compen unitwage whours wmonths wage_total contract healthins socialsec union firmsize_l firmsize_u empstat_2 ocusec_2 industry_orig_2 industrycat_isic_2 industrycat10_2 industrycat4_2 occup_orig_2 occup_isco_2 occup_skill_2 occup_2 wage_no_compen_2 unitwage_2 whours_2 wmonths_2 wage_total_2 firmsize_l_2 firmsize_u_2 t_hours_others t_wage_nocompen_others t_wage_others t_hours_total t_wage_nocompen_total t_wage_total lstatus_year potential_lf_year underemployment_year nlfreason_year unempldur_l_year unempldur_u_year empstat_year ocusec_year industry_orig_year industrycat_isic_year industrycat10_year industrycat4_year occup_orig_year occup_isco_year occup_skill_year occup_year wage_no_compen_year unitwage_year whours_year wmonths_year wage_total_year contract_year healthins_year socialsec_year union_year firmsize_l_year firmsize_u_year empstat_2_year ocusec_2_year industry_orig_2_year industrycat_isic_2_year industrycat10_2_year industrycat4_2_year occup_orig_2_year occup_isco_2_year occup_skill_2_year occup_2_year wage_no_compen_2_year unitwage_2_year whours_2_year wmonths_2_year wage_total_2_year firmsize_l_2_year firmsize_u_2_year t_hours_others_year t_wage_nocompen_others_year t_wage_others_year t_hours_total_year t_wage_nocompen_total_year t_wage_total_year njobs t_hours_annual linc_nc laborincome
+	keep countrycode survname survey dict_v icls_v isced_version isco_version isic_version year vermast veralt harmonization int_year int_month hhid pid weight weight_m weight_q psu ssu strata wave panel visit_no urban subnatid1 subnatid2 subnatid3 subnatidsurvey subnatid1_prev subnatid2_prev subnatid3_prev gaul_adm1_code gaul_adm2_code gaul_adm3_code hsize age male relationharm relationcs marital eye_dsablty hear_dsablty walk_dsablty conc_dsord slfcre_dsablty comm_dsablty migrated_mod_age migrated_ref_time migrated_binary migrated_years migrated_from_urban migrated_from_cat migrated_from_code migrated_from_country migrated_reason ed_mod_age school literacy educy educat7 educat5 educat4 educat_orig educat_isced educat_ilo vocational vocational_type vocational_length_l vocational_length_u vocational_field_orig vocational_financed minlaborage lstatus_13 lstatus_19 potential_lf underemployment nlfreason unempldur_l unempldur_u empstat empstat_icse18_1d empstat_icse18_2d workloc job_tenure_l job_tenure_u ocusec industry_orig industrycat_isic industrycat10 industrycat4 occup_orig occup_isco occup_skill occup wage_no_compen unitwage whours_act whours_usu wmonths wage_total contract healthins socialsec union firmsize_l firmsize_u empstat_2 empstat_icse18_1d_2 empstat_icse18_2d_2 workloc_2 job_tenure_l_2 job_tenure_u_2 ocusec_2 industry_orig_2 industrycat_isic_2 industrycat10_2 industrycat4_2 occup_orig_2 occup_isco_2 occup_skill_2 occup_2 wage_no_compen_2 unitwage_2 whours_act_2 whours_usu_2 wmonths_2 wage_total_2 firmsize_l_2 firmsize_u_2 t_hours_others t_wage_nocompen_others t_wage_others t_hours_total t_wage_nocompen_total t_wage_total lstatus_13_year lstatus_19_year potential_lf_year underemployment_year nlfreason_year unempldur_l_year unempldur_u_year empstat_year empstat_icse18_1d_year empstat_icse18_2d_year workloc_year job_tenure_l_year job_tenure_u_year ocusec_year industry_orig_year industrycat_isic_year industrycat10_year industrycat4_year occup_orig_year occup_isco_year occup_skill_year occup_year wage_no_compen_year unitwage_year whours_act_year whours_usu_year wmonths_year wage_total_year contract_year healthins_year socialsec_year union_year firmsize_l_year firmsize_u_year empstat_2_year empstat_icse18_1d_2_year empstat_icse18_2d_2_year workloc_2_year job_tenure_l_2_year job_tenure_u_2_year ocusec_2_year industry_orig_2_year industrycat_isic_2_year industrycat10_2_year industrycat4_2_year occup_orig_2_year occup_isco_2_year occup_skill_2_year occup_2_year wage_no_compen_2_year unitwage_2_year whours_act_2_year whours_usu_2_year wmonths_2_year wage_total_2_year firmsize_l_2_year firmsize_u_2_year t_hours_others_year t_wage_nocompen_others_year t_wage_others_year t_hours_total_year t_wage_nocompen_total_year t_wage_total_year njobs t_hours_annual linc_nc laborincome
 
 *</_% KEEP VARIABLES - ALL_>
 
 *<_% ORDER VARIABLES_>
 
-	order countrycode survname survey icls_v isced_version isco_version isic_version year vermast veralt harmonization int_year int_month hhid pid weight weight_m weight_q psu ssu strata wave panel visit_no urban subnatid1 subnatid2 subnatid3 subnatidsurvey subnatid1_prev subnatid2_prev subnatid3_prev gaul_adm1_code gaul_adm2_code gaul_adm3_code hsize age male relationharm relationcs marital eye_dsablty hear_dsablty walk_dsablty conc_dsord slfcre_dsablty comm_dsablty migrated_mod_age migrated_ref_time migrated_binary migrated_years migrated_from_urban migrated_from_cat migrated_from_code migrated_from_country migrated_reason ed_mod_age school literacy educy educat7 educat5 educat4 educat_orig educat_isced vocational vocational_type vocational_length_l vocational_length_u vocational_field_orig vocational_financed minlaborage lstatus potential_lf underemployment nlfreason unempldur_l unempldur_u empstat ocusec industry_orig industrycat_isic industrycat10 industrycat4 occup_orig occup_isco occup_skill occup wage_no_compen unitwage whours wmonths wage_total contract healthins socialsec union firmsize_l firmsize_u empstat_2 ocusec_2 industry_orig_2 industrycat_isic_2 industrycat10_2 industrycat4_2 occup_orig_2 occup_isco_2 occup_skill_2 occup_2 wage_no_compen_2 unitwage_2 whours_2 wmonths_2 wage_total_2 firmsize_l_2 firmsize_u_2 t_hours_others t_wage_nocompen_others t_wage_others t_hours_total t_wage_nocompen_total t_wage_total lstatus_year potential_lf_year underemployment_year nlfreason_year unempldur_l_year unempldur_u_year empstat_year ocusec_year industry_orig_year industrycat_isic_year industrycat10_year industrycat4_year occup_orig_year occup_isco_year occup_skill_year occup_year wage_no_compen_year unitwage_year whours_year wmonths_year wage_total_year contract_year healthins_year socialsec_year union_year firmsize_l_year firmsize_u_year empstat_2_year ocusec_2_year industry_orig_2_year industrycat_isic_2_year industrycat10_2_year industrycat4_2_year occup_orig_2_year occup_isco_2_year occup_skill_2_year occup_2_year wage_no_compen_2_year unitwage_2_year whours_2_year wmonths_2_year wage_total_2_year firmsize_l_2_year firmsize_u_2_year t_hours_others_year t_wage_nocompen_others_year t_wage_others_year t_hours_total_year t_wage_nocompen_total_year t_wage_total_year njobs t_hours_annual linc_nc laborincome
+	order countrycode survname survey dict_v icls_v isced_version isco_version isic_version year vermast veralt harmonization int_year int_month hhid pid weight weight_m weight_q psu ssu strata wave panel visit_no urban subnatid1 subnatid2 subnatid3 subnatidsurvey subnatid1_prev subnatid2_prev subnatid3_prev gaul_adm1_code gaul_adm2_code gaul_adm3_code hsize age male relationharm relationcs marital eye_dsablty hear_dsablty walk_dsablty conc_dsord slfcre_dsablty comm_dsablty migrated_mod_age migrated_ref_time migrated_binary migrated_years migrated_from_urban migrated_from_cat migrated_from_code migrated_from_country migrated_reason ed_mod_age school literacy educy educat7 educat5 educat4 educat_orig educat_isced educat_ilo vocational vocational_type vocational_length_l vocational_length_u vocational_field_orig vocational_financed minlaborage lstatus_13 lstatus_19 potential_lf underemployment nlfreason unempldur_l unempldur_u empstat empstat_icse18_1d empstat_icse18_2d workloc job_tenure_l job_tenure_u ocusec industry_orig industrycat_isic industrycat10 industrycat4 occup_orig occup_isco occup_skill occup wage_no_compen unitwage whours_act whours_usu wmonths wage_total contract healthins socialsec union firmsize_l firmsize_u empstat_2 empstat_icse18_1d_2 empstat_icse18_2d_2 workloc_2 job_tenure_l_2 job_tenure_u_2 ocusec_2 industry_orig_2 industrycat_isic_2 industrycat10_2 industrycat4_2 occup_orig_2 occup_isco_2 occup_skill_2 occup_2 wage_no_compen_2 unitwage_2 whours_act_2 whours_usu_2 wmonths_2 wage_total_2 firmsize_l_2 firmsize_u_2 t_hours_others t_wage_nocompen_others t_wage_others t_hours_total t_wage_nocompen_total t_wage_total lstatus_13_year lstatus_19_year potential_lf_year underemployment_year nlfreason_year unempldur_l_year unempldur_u_year empstat_year empstat_icse18_1d_year empstat_icse18_2d_year workloc_year job_tenure_l_year job_tenure_u_year ocusec_year industry_orig_year industrycat_isic_year industrycat10_year industrycat4_year occup_orig_year occup_isco_year occup_skill_year occup_year wage_no_compen_year unitwage_year whours_act_year whours_usu_year wmonths_year wage_total_year contract_year healthins_year socialsec_year union_year firmsize_l_year firmsize_u_year empstat_2_year empstat_icse18_1d_2_year empstat_icse18_2d_2_year workloc_2_year job_tenure_l_2_year job_tenure_u_2_year ocusec_2_year industry_orig_2_year industrycat_isic_2_year industrycat10_2_year industrycat4_2_year occup_orig_2_year occup_isco_2_year occup_skill_2_year occup_2_year wage_no_compen_2_year unitwage_2_year whours_act_2_year whours_usu_2_year wmonths_2_year wage_total_2_year firmsize_l_2_year firmsize_u_2_year t_hours_others_year t_wage_nocompen_others_year t_wage_others_year t_hours_total_year t_wage_nocompen_total_year t_wage_total_year njobs t_hours_annual linc_nc laborincome
 
 *</_% ORDER VARIABLES_>
 

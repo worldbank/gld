@@ -10,7 +10,9 @@
 #'   ---------+------+--------+----------+---------------------------
 #'   ZAF      | 2020 | QLFS   | survey   | gen survey = "QLFS-Q1"
 #'   ZAF      | 2020 | QLFS   | survey   | label var survey "Survey type"
-#'   ZAF      | 2020 | QLFS   | lstatus  | gen lstatus = .
+#'   ZAF      | 2020 | QLFS   | lstatus_13 | gen byte lstatus_13 = .
+#'   ZAF      | 2020 | QLFS   | lstatus_19 | gen byte lstatus_19 = .
+#'   ZAF      | 2020 | QLFS   | dict_v     | gen byte dict_v = 2
 #'
 #' Each row is one line of Stata code. All rows for the same
 #' (country, year, survey, var_name) together replace the block currently
