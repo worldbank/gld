@@ -19,8 +19,8 @@
 <_Data collection from_>		[01/2023] </_Data collection from_>
 <_Data collection to_>			[12/2023] </_Data collection to_>
 <_Source of dataset_> 			[NATIONAL STATISTICS INSTITUTE OF BOLIVA - INE] </_Source of dataset_>
-<_Sample size (HH)_> 			[39,886] </_Sample size (HH)_>
-<_Sample size (IND)_> 			[207,151] </_Sample size (IND)_>
+<_Sample size (HH)_> 			[39901] </_Sample size (HH)_>
+<_Sample size (IND)_> 			[220,667] </_Sample size (IND)_>
 <_Sampling method_> 			[Panel design, two stage probabilistic, stratified, by conglomerate] </_Sampling method_>
 <_Geographic coverage_> 		[national, urban/rural] </_Geographic coverage_>
 <_Currency_> 					[Bolivian Boliviano] </_Currency_>
@@ -30,10 +30,9 @@
 <_ICLS Version_>				[ICLS-13] </_ICLS Version_>
 <_ISCED Version_>				[ISCED 2011] </_ISCED Version_>
 <_ISCO Version_>				[ISCO 2008] </_ISCO Version_>
-<_OCCUP National_>				[N/A] </_OCCUP National_>
+<_OCCUP National_>				[CLASIFICACIÓN DE OCUPACIONES DE BOLIVIA COB 2009] </_OCCUP National_>
 <_ISIC Version_>				[ISIC REV 4] </_ISIC Version_>
-<_INDUS National_>				[N/A] </_INDUS National_>
-
+<_INDUS National_>				[CLASIFICACION DE ACTIVIDADES ECONOMICAS DE BOLIVIA 2011] </_INDUS National_>
 
 -----------------------------------------------------------------------
 <_Version Control_>
@@ -198,18 +197,18 @@ save "`path_in_stata'/qlfs_2023.dta", replace
 
 *<_int_month_>
 	gen  int_month = meses
-	replace int_month=1  if meses==732
-	replace int_month=2  if meses==733
-	replace int_month=3  if meses==734
-	replace int_month=4  if meses==735
-	replace int_month=5  if meses==736
-	replace int_month=6  if meses==737
-	replace int_month=7  if meses==738
-	replace int_month=8  if meses==739
-	replace int_month=9  if meses==740
-	replace int_month=10 if meses==741
-	replace int_month=11 if meses==742
-	replace int_month=12 if meses==743
+	replace int_month=1  if meses==756
+	replace int_month=2  if meses==757
+	replace int_month=3  if meses==758
+	replace int_month=4  if meses==759
+	replace int_month=5  if meses==760
+	replace int_month=6  if meses==761
+	replace int_month=7  if meses==762
+	replace int_month=8  if meses==763
+	replace int_month=9  if meses==764
+	replace int_month=10 if meses==765
+	replace int_month=11 if meses==766
+	replace int_month=12 if meses==767
 	label de lblint_month 1 "January" 2 "February" 3 "March" 4 "April" 5 "May" 6 "June" 7 "July" 8 "August" 9 "September" 10 "October" 11 "November" 12 "December"
 	label value int_month lblint_month
 	label var int_month "Month of the interview"
@@ -1551,15 +1550,15 @@ foreach ed_var of local ed_vars {
 
 *<_occup_>
 	gen byte occup = .
-	replace occup = 1 if inrange(occup_isco, "1000","1439")
-	replace occup = 2 if inrange(occup_isco, "2000","2719")
-	replace occup = 3 if inrange(occup_isco, "3000","3599")
-	replace occup = 4 if inrange(occup_isco, "4000","4490")
-	replace occup = 5 if inrange(occup_isco, "5000","5490")
-	replace occup = 6 if inrange(occup_isco, "6000","6390")
-	replace occup = 7 if inrange(occup_isco, "7000","7590")
+	replace occup = 1 if inrange(occup_isco, "1000","1499")
+	replace occup = 2 if inrange(occup_isco, "2000","2999")
+	replace occup = 3 if inrange(occup_isco, "3000","3999")
+	replace occup = 4 if inrange(occup_isco, "4000","4990")
+	replace occup = 5 if inrange(occup_isco, "5000","5990")
+	replace occup = 6 if inrange(occup_isco, "6000","6990")
+	replace occup = 7 if inrange(occup_isco, "7000","7990")
 	replace occup = 8 if inrange(occup_isco, "8000","8999")
-	replace occup = 9 if inrange(occup_isco, "9000","9709")
+	replace occup = 9 if inrange(occup_isco, "9000","9799")
 	replace occup = 10 if inrange(occup_isco,"0100","0399")
 	replace occup = 99 if occup_isco=="9999"
 	label var occup "1 digit occupational classification, primary job 7 day recall"
