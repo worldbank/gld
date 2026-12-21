@@ -208,8 +208,11 @@ use "`path_in_stata'/Jordan09-LFS IND-V1.dta"
 
 
 *<_weight_>
-	gen weight = pweight
-	label var weight "Survey sampling weight"
+	quietly sum pweight
+gen weight = pweight * (4535860 / r(sum))
+label var weight "Survey sampling weight"
+quietly sum weight
+display "2009 weighted total: " r(sum)  
 *</_weight_>
 
 
@@ -601,17 +604,38 @@ label var ed_mod_age "Education module application age"
 
 
 *<_educat7_>
-	gen byte educat7 = .
-	replace educat7 = 1 if everattd == 0
-	replace educat7 = 3 if educ_d == 210
-	replace educat7 = 4 if educ_d == 220
-	replace educat7 = 5 if educ_d == 230 | educ_d == 310 | educ_d == 320
-	replace educat7 = 6 if educ_d == 400
-	replace educat7 = 7 if educ_d == 500 | educ_d == 610 | educ_d == 620 | educ_d == 630
-	label var educat7 "Level of education 1"
-	la de lbleducat7 1 "No education" 2 "Primary incomplete" 3 "Primary complete" 4 "Secondary incomplete" 5 "Secondary complete" 6 "Higher than secondary but not university" 7 "University incomplete or complete"
-	label values educat7 lbleducat7
+    gen byte educat7 = .
 
+    * No education: illiterate or literate but no formal schooling
+    replace educat7 = 1 if inlist(educ_d, 1, 2)
+
+    * Primary incomplete
+    replace educat7 = 2 if educ_d == 3
+
+    * Primary complete: preparatory (old system) or lower secondary (reform system)
+    replace educat7 = 3 if inlist(educ_d, 4, 5)
+
+    * Secondary incomplete: not separately identified in educ_d for these years
+    * educat7=4 will be empty — document this as a known limitation
+
+    * Secondary complete: academic or vocational/professional secondary
+    replace educat7 = 5 if inlist(educ_d, 6, 7)
+
+    * Higher than secondary but not university: post-secondary diploma or high diploma
+    replace educat7 = 6 if inlist(educ_d, 8, 10)
+
+    * University incomplete or complete: university, masters, PhD
+    replace educat7 = 7 if inlist(educ_d, 9, 11, 12)
+
+    * Below minimum labor age
+    replace educat7 = . if age < ed_mod_age
+
+    label var educat7 "Level of education 7 categories"
+    la de lbleducat7 1 "No education" 2 "Primary incomplete" 3 "Primary complete" ///
+        4 "Secondary incomplete" 5 "Secondary complete" ///
+        6 "Higher than secondary but not university" ///
+        7 "University incomplete or complete"
+    label values educat7 lbleducat7
 *</_educat7_>
 
 
@@ -736,13 +760,24 @@ foreach ed_var of local ed_vars {
 
 {
 *<_lstatus_>
-	gen byte lstatus = .
-	replace lstatus=1 if mas==1
-	replace lstatus=2 if mas==2
-	replace lstatus=3 if lfs==2
-	label var lstatus "Labor status 7 day recall"
-	la de lbllstatus 1 "Employed" 2 "Unemployed" 3 "Not in labor force"
-	label values lstatus lbllstatus
+
+    gen byte lstatus = .
+
+    * Employed: working or temporarily absent with attachment
+    replace lstatus = 1 if inlist(mas_d, 100, 110, 111, 112, 113, 114, 132, 135)
+
+    * Unemployed: actively seeking or passively waiting (ILO definition)
+    replace lstatus = 2 if inlist(mas_d, 210, 220)
+
+    * Not in labor force
+    replace lstatus = 3 if missing(lstatus)
+
+    * Below minimum labor age
+    replace lstatus = . if age < minlaborage
+
+    label var lstatus "Labor status"
+    la de lbllstatus 1 "Employed" 2 "Unemployed" 3 "Not in labor force"
+    label values lstatus lbllstatus
 *</_lstatus_>
 
 
@@ -917,6 +952,7 @@ label values industrycat10 lblindustrycat10
 	replace occup = 8 if inrange(occup_isco, "8000", "8999")
 	replace occup = 9 if inrange(occup_isco, "9000", "9999")
 	replace occup = 10 if inrange(occup_isco,"0000", "0999")
+	replace occup = . if lstatus != 1
 	label var occup "1 digit occupational classification, primary job 7 day recall"
 	la de lbloccup 1 "Managers" 2 "Professionals" 3 "Technicians" 4 "Clerks" 5 "Service and market sales workers" 6 "Skilled agricultural" 7 "Craft workers" 8 "Machine operators" 9 "Elementary occupations" 10 "Armed forces"  99 "Others"
 	label values occup lbloccup

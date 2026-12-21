@@ -208,8 +208,11 @@ use "`path_in_stata'/LFS2015.dta", clear
 
 
 *<_weight_>
-	gen weight = wt_rel
-	label var weight "Survey sampling weight"
+	quietly sum wt_rel
+gen weight = wt_rel * (6222282 / r(sum))
+label var weight "Survey sampling weight"
+quietly sum weight
+display "2015 weighted total: " r(sum)   
 *</_weight_>
 
 
@@ -598,17 +601,39 @@ label var ed_mod_age "Education module application age"
 
 
 *<_educat7_>
-	gen byte educat7 = q210
-	replace educat7 = 1 if q210 == 1
-	replace educat7 = 2 if q210 == 2 
-	replace educat7 = 3 if q210 == 3
-	replace educat7 = 4 if q210 == 4
-	replace educat7 = 5 if q210 == 5 | q210==6
-	replace educat7 = 6 if q210 == 7 | q210==8
-	replace educat7 = 7 if q210 == 9 | q210==10 | q210==11 | q210==12
-	label var educat7 "Level of education 1"
-	la de lbleducat7 1 "No education" 2 "Primary incomplete" 3 "Primary complete" 4 "Secondary incomplete" 5 "Secondary complete" 6 "Higher than secondary but not university" 7 "University incomplete or complete"
-	label values educat7 lbleducat7
+
+	    gen byte educat7 = .
+
+    * No education: illiterate or literate but no formal schooling
+    replace educat7 = 1 if inlist(q210, 1, 2)
+
+    * Primary incomplete: entered primary cycle but did not complete
+    replace educat7 = 2 if q210 == 3
+
+    * Primary complete: preparatory (old system) or basic education (reform system)
+    replace educat7 = 3 if inlist(q210, 4, 5)
+
+    * Secondary incomplete: vocational apprenticeship
+    replace educat7 = 4 if q210 == 6
+
+    * Secondary complete
+    replace educat7 = 5 if q210 == 7
+
+    * Higher than secondary but not university
+    replace educat7 = 6 if q210 == 8
+
+    * University incomplete or complete
+    replace educat7 = 7 if inlist(q210, 9, 10, 11, 12)
+
+    * Below minimum labor age
+    replace educat7 = . if age <ed_mod_age
+
+    label var educat7 "Level of education 7 categories"
+    la de lbleducat7 1 "No education" 2 "Primary incomplete" 3 "Primary complete" ///
+        4 "Secondary incomplete" 5 "Secondary complete" ///
+        6 "Higher than secondary but not university" ///
+        7 "University incomplete or complete"
+    label values educat7 lbleducat7
 *</_educat7_>
 
 
@@ -730,14 +755,31 @@ foreach ed_var of local ed_vars {
 
 {
 *<_lstatus_>
-	gen byte lstatus = 1 if q213==1 
-	replace lstatus=1 if q214==1
-	replace lstatus=2 if q217==1 | q227==1 | q226==1
-    replace lstatus = 3 if  missing(lstatus)
-	replace lstatus = . if age < minlaborage
-	label var lstatus "Labor status"
-	la de lbllstatus 1 "Employed" 2 "Unemployed" 3 "Non-LF"
-	label values lstatus lbllstatus
+
+gen byte lstatus = .
+
+    * Employed: worked in reference week
+    replace lstatus = 1 if q213 == 1
+
+    * Employed: had job but temporarily absent
+    replace lstatus = 1 if q214 == 1 & missing(lstatus)
+
+    * Unemployed: not working, not temporarily absent, available, and searching
+    * (including ILO passive unemployed: waiting to return or found job to join later)
+    replace lstatus = 2 if missing(lstatus) ///
+        & q226 == 1 ///
+        & (q227 == 1 | (q227 == 2 & inlist(q228, 1, 2)))
+
+    * Not in labor force: everyone else of working age
+    replace lstatus = 3 if missing(lstatus) & age >= minlaborage
+
+    * Below minimum labor age
+    replace lstatus = . if age < minlaborage
+
+    label var lstatus "Labor status 7 day recall"
+    la de lbllstatus 1 "Employed" 2 "Unemployed" 3 "Not in labor force"
+    label values lstatus lbllstatus
+
 *</_lstatus_>
 
 

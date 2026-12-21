@@ -207,8 +207,11 @@ use "`path_in_stata'/emp2005.dta"
 
 
 *<_weight_>
-	gen weight = wt_prsn
-	label var weight "Survey sampling weight"
+	quietly sum wt_prsn
+gen weight = wt_prsn * (3712553 / r(sum))
+label var weight "Survey sampling weight"
+quietly sum weight
+display "2005 weighted total: " r(sum)   
 *</_weight_>
 
 
@@ -415,7 +418,7 @@ replace subnatid1 = "12 - Aqaba"  if q101 == 34
 
 
 *<_marital_>
-	gen byte marital = q214
+	gen byte marital = q212
 	recode marital 1=2 2=1 3=4 4=5 5=4
 	label var marital "Marital status"
 	la de lblmarital 1 "Married" 2 "Never Married" 3 "Living together" 4 "Divorced/Separated" 5 "Widowed"
@@ -600,19 +603,38 @@ label var ed_mod_age "Education module application age"
 
 
 *<_educat7_>
-	gen byte educat7 = q212
-	replace educat7=1 if q212==1 | q212==2 
-	replace educat7=2 if q212==3 | q212==4
-	replace educat7=3 if q212==5 
-	replace educat7=4 if q212==6
-	replace educat7=5 if q212==7
-	replace educat7=6 if q212==8
-	replace educat7=7 if q212>=9  & q212!=.
-	label var educat7 "Level of education 1"
-	la de lbleducat7 1 "No education" 2 "Primary incomplete" 3 "Primary complete" 4 "Secondary incomplete" 5 "Secondary complete" 6 "Higher than secondary but not university" 7 "University incomplete or complete"
-	label values educat7 lbleducat7
+    gen byte educat7 = .
+    
+    * No education: illiterate or read/write only (including q208==3, never attended)
+    replace educat7 = 1 if q210 == 1 | q210 == 2
+    
+    * Primary incomplete: elementary only
+    replace educat7 = 2 if q210 == 3
+    
+    * Primary complete: preparatory or basic education
+    replace educat7 = 3 if q210 == 4 | q210 == 5
+    
+    * Secondary incomplete: vocational apprenticeship
+    replace educat7 = 4 if q210 == 6
+    
+    * Secondary complete
+    replace educat7 = 5 if q210 == 7
+    
+    * Post-secondary, non-university
+    replace educat7 = 6 if q210 == 8
+    
+    * University incomplete or complete
+    replace educat7 = 7 if q210 >= 9 & !missing(q210)
+    
+    * Below minimum labor age
+    replace educat7 = . if age < ed_mod_age 
+    
+    label var educat7 "Level of education 7 categories"
+    la de lbleducat7 1 "No education" 2 "Primary incomplete" 3 "Primary complete" ///
+        4 "Secondary incomplete" 5 "Secondary complete" ///
+        6 "Higher than secondary but not university" 7 "University incomplete or complete"
+    label values educat7 lbleducat7
 *</_educat7_>
-
 
 *<_educat5_>
 	gen byte educat5 = educat7
@@ -633,7 +655,7 @@ label var ed_mod_age "Education module application age"
 
 
 *<_educat_orig_>
-	gen educat_orig = q212
+	gen educat_orig = q210
 	label var educat_orig "Original survey education code"
 *</_educat_orig_>
 
@@ -909,6 +931,7 @@ label values industrycat10 lblindustrycat10
 	replace occup = 8 if inrange(occup_isco, "8000", "8999")
 	replace occup = 9 if inrange(occup_isco, "9000", "9999")
 	replace occup = 10 if inrange(occup_isco,"0000", "0999")
+	replace occup = . if lstatus != 1
 	label var occup "1 digit occupational classification, primary job 7 day recall"
 	la de lbloccup 1 "Managers" 2 "Professionals" 3 "Technicians" 4 "Clerks" 5 "Service and market sales workers" 6 "Skilled agricultural" 7 "Craft workers" 8 "Machine operators" 9 "Elementary occupations" 10 "Armed forces"  99 "Others"
 	label values occup lbloccup

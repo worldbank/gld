@@ -207,8 +207,11 @@ use "`path_in_stata'/emp2000.dta"
 
 
 *<_weight_>
-	gen weight = wt_prsn
-	label var weight "Survey sampling weight"
+	quietly sum wt_prsn
+gen weight = wt_prsn * (3229472 / r(sum))
+label var weight "Survey sampling weight"
+quietly sum weight
+display "2000 weighted total: " r(sum)   
 *</_weight_>
 
 
@@ -286,18 +289,18 @@ use "`path_in_stata'/emp2000.dta"
 
 </_subnatid1_note> */
 	gen subnatid1 = ""
-replace subnatid1 = "1 - Amman"   if q101 == 11
-replace subnatid1 = "2 - Balqa"   if q101 == 12
-replace subnatid1 = "3 - Zarqa"   if q101 == 13
-replace subnatid1 = "4 - Madaba"  if q101 == 14
-replace subnatid1 = "5 - Irbid"   if q101 == 21
-replace subnatid1 = "6 - Mafraq"  if q101 == 22
-replace subnatid1 = "7 - Jarash"  if q101 == 23
-replace subnatid1 = "8 - Ajloun"  if q101 == 24
-replace subnatid1 = "9 - Karak"   if q101 == 31
-replace subnatid1 = "10 - Tafileh" if q101 == 32
-replace subnatid1 = "11 - Ma'an"  if q101 == 33
-replace subnatid1 = "12 - Aqaba"  if q101 == 34
+	replace subnatid1 = "1 - Amman"   if q101 == 11
+	replace subnatid1 = "2 - Balqa"   if q101 == 12
+	replace subnatid1 = "3 - Zarqa"   if q101 == 13
+	replace subnatid1 = "4 - Madaba"  if q101 == 14
+	replace subnatid1 = "5 - Irbid"   if q101 == 21
+	replace subnatid1 = "6 - Mafraq"  if q101 == 22
+	replace subnatid1 = "7 - Jarash"  if q101 == 23
+	replace subnatid1 = "8 - Ajloun"  if q101 == 24
+	replace subnatid1 = "9 - Karak"   if q101 == 31
+	replace subnatid1 = "10 - Tafileh" if q101 == 32
+	replace subnatid1 = "11 - Ma'an"  if q101 == 33
+	replace subnatid1 = "12 - Aqaba"  if q101 == 34
 	label var subnatid1 "Subnational ID at First Administrative Level"
 *</_subnatid1_>
 
@@ -601,17 +604,38 @@ label var ed_mod_age "Education module application age"
 
 
 *<_educat7_>
-	gen byte educat7 = q212
-	replace educat7=1 if q212==1 | q212==2 
-	replace educat7=2 if q212==3 | q212==4
-	replace educat7=3 if q212==5 
-	replace educat7=4 if q212==6
-	replace educat7=5 if q212==7
-	replace educat7=6 if q212==8
-	replace educat7=7 if q212>=9  & q212!=.
-	label var educat7 "Level of education 1"
-	la de lbleducat7 1 "No education" 2 "Primary incomplete" 3 "Primary complete" 4 "Secondary incomplete" 5 "Secondary complete" 6 "Higher than secondary but not university" 7 "University incomplete or complete"
-	label values educat7 lbleducat7
+
+    gen byte educat7 = .
+    
+    * No education: illiterate or read/write only (including those who never attended, q210==2)
+    replace educat7 = 1 if q212 == 1 | q212 == 2
+    
+    * Primary incomplete: elementary only (grades 1-6, old system)
+    replace educat7 = 2 if q212 == 3
+    
+    * Primary complete: preparatory (grades 7-9) or basic education (grades 1-9, reform system)
+    replace educat7 = 3 if q212 == 4 | q212 == 5
+    
+    * Secondary incomplete: vocational apprenticeship
+    replace educat7 = 4 if q212 == 6
+    
+    * Secondary complete
+    replace educat7 = 5 if q212 == 7
+    
+    * Post-secondary, non-university
+    replace educat7 = 6 if q212 == 8
+    
+    * University incomplete or complete
+    replace educat7 = 7 if q212 >= 9 & !missing(q212)
+    
+    * Below minimum labor age
+    replace educat7 = . if age < ed_mod_age
+    
+    label var educat7 "Level of education 7 categories"
+    la de lbleducat7 1 "No education" 2 "Primary incomplete" 3 "Primary complete" ///
+        4 "Secondary incomplete" 5 "Secondary complete" ///
+        6 "Higher than secondary but not university" 7 "University incomplete or complete"
+    label values educat7 lbleducat7
 *</_educat7_>
 
 
@@ -736,14 +760,25 @@ foreach ed_var of local ed_vars {
 
 {
 *<_lstatus_>
-	gen byte lstatus = .
-	replace lstatus=1 if q215==1 | q216==1
-	replace lstatus=2 if (q215==2 & q221==1) & missing(lstatus)
-	replace lstatus = 3 if missing(lstatus) & age >= minlaborage
-	replace lstatus = . if age < minlaborage
-	label var lstatus "Labor status 7 day recall"
-	la de lbllstatus 1 "Employed" 2 "Unemployed" 3 "Not in labor force"
-	label values lstatus lbllstatus
+    gen byte lstatus = .
+
+    * Employed: worked in reference week, or had a job but temporarily absent
+    replace lstatus = 1 if q215 == 1
+    replace lstatus = 1 if q216 == 1 & missing(lstatus)
+
+    * Unemployed: not working, no job to return to, available, and seeking
+    * (including those waiting/found job = ILO broad unemployed)
+    replace lstatus = 2 if missing(lstatus) & q215 == 2 & (q216 == 2 | missing(q216)) & q227 == 1 & (q228 == 1 | (q228 == 2 & inlist(q229, 1, 2)))
+
+    * Not in labor force: everyone else of working age
+    replace lstatus = 3 if missing(lstatus) & age >= minlaborage
+
+    * Set to missing below minimum labor age
+    replace lstatus = . if age < minlaborage
+
+    label var lstatus "Labor status 7 day recall"
+    la de lbllstatus 1 "Employed" 2 "Unemployed" 3 "Not in labor force"
+    label values lstatus lbllstatus
 *</_lstatus_>
 
 
@@ -908,6 +943,7 @@ label values industrycat10 lblindustrycat10
 	replace occup = 8 if inrange(occup_isco, "8000", "8999")
 	replace occup = 9 if inrange(occup_isco, "9000", "9999")
 	replace occup = 10 if inrange(occup_isco,"0000", "0999")
+	replace occup = . if lstatus != 1
 	label var occup "1 digit occupational classification, primary job 7 day recall"
 	la de lbloccup 1 "Managers" 2 "Professionals" 3 "Technicians" 4 "Clerks" 5 "Service and market sales workers" 6 "Skilled agricultural" 7 "Craft workers" 8 "Machine operators" 9 "Elementary occupations" 10 "Armed forces"  99 "Others"
 	label values occup lbloccup
@@ -942,7 +978,7 @@ label values industrycat10 lblindustrycat10
 </_unitwage_note> */
 
 	gen byte unitwage = .
-
+	replace unitwage = . if mi(wage_no_compen)
 	label var unitwage "Last wages' time unit primary job 7 day recall"
 	la de lblunitwage 1 "Daily" 2 "Weekly" 3 "Every two weeks" 4 "Bimonthly" ///
 		5 "Monthly" 6 "Trimester" 7 "Biannual" 8 "Annually" 9 "Hourly" 10 "Other"
@@ -957,6 +993,7 @@ label values industrycat10 lblindustrycat10
 	replace whours = . if whours==0 & lstatus==1
 	replace whours = . if whours>84
 	replace whours = . if whours==0
+	replace whours = . if lstatus != 1
 	label var whours "Hours of work in last week primary job 7 day recall"
 *</_whours_>
 
@@ -983,6 +1020,7 @@ label values industrycat10 lblindustrycat10
 *<_contract_>
 	gen byte contract = .
 	recode contract 1/6=1  7=0
+	replace contract = . if lstatus != 1
 	label var contract "Employment has contract primary job 7 day recall"
 	la de lblcontract 0 "Without contract" 1 "With contract"
 	label values contract lblcontract
