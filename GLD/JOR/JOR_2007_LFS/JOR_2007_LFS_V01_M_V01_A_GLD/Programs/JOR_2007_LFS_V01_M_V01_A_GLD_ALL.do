@@ -839,6 +839,7 @@ foreach ed_var of local ed_vars {
 	replace empstat=2 if emps==4 | emps==6
 	replace empstat=3 if emps==2
 	replace empstat=4 if emps==3
+	replace empstat=. if emps==99
 	replace empstat=. if lstatus!=1
 	label var empstat "Employment status during past week primary job 7 day recall"
 	la de lblempstat 1 "Paid employee" 2 "Non-paid employee" 3 "Employer" 4 "Self-employed" 5 "Other, workers not classifiable by status"
