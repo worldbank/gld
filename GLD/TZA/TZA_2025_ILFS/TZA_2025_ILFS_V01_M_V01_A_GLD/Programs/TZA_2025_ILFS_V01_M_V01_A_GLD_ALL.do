@@ -43,6 +43,17 @@
 -----------------------------------------------------------------------
 <_Version Control_>
 
+
+* Date: 2026-12-18 - Reconciled main and secondary occupation groups with detailed codes.
+* Date: 2026-12-17 - Reviewed identifiers, education, job status, income and hours across ILFS waves.
+* Date: 2026-12-17 - Classify apprentices and interns as paid employees in both jobs unless explicitly unpaid.
+
+* Date: 2026-12-18 - Set confirmed unpaid main and secondary job earnings to zero.
+* Date: 2026-12-18 - Retain reliable ISCO major-group codes when finer detail is unavailable or inconsistent.
+* Date: 2026-12-18 - Document household-head exceptions and retain reported relationships.
+
+* Date: 2026-12-22 - Following review guidance, leave unpaid earnings missing; document primary completion assumptions and secondary mapping.
+
 </_Version Control_>
 
 -------------------------------------------------------------------------*/
@@ -714,7 +725,14 @@ The education module covers household members aged five years and older.
 
 *<_educat7_>
     * Q11B distinguishes completion from current attendance and dropout.
-    * Accept reported completion at Std 6 or 7 across primary-school regimes.
+    * Standard 6 or 7 counts as primary complete only when completion is reported.
+    * The six- and seven-year primary systems coexist across areas and cohorts;
+    * the respondent's historical school system cannot be identified reliably.
+    * This common threshold is an approximation, not verified attainment.
+    * Users may apply an alternative cohort/grade mapping using source Q11B/Q11D.
+    * Form IV completes ordinary (lower) secondary, but is secondary incomplete
+    * in the GLD broad grouping; Form V attendance enters secondary complete.
+    * ISCED attainment is coded separately. The Form IV choice is retained for review.
     gen byte educat7 = .
     replace educat7 = 1 if q11b == 4 | q11d == 0
     replace educat7 = 2 if inrange(q11d,1,5) | (inrange(q11d,6,7) & inlist(q11b,2,3))
@@ -869,7 +887,10 @@ foreach ed_var of local ed_vars {
 {
 
 *<_lstatus_>
+* Derive 19th ICLS status from Q13-Q16, as in 2024.
 * Market work and temporary absence follow Q13 and the Q14F/G routing.
+* The temporary-absence criteria may differ from official processing;
+* see Country Survey Details for comparison with published estimates.
 gen byte lstatus = 3 if age >= minlaborage & age < . & !missing(q13a)
 replace lstatus = 2 if lstatus==3 & (q15a==1 | (q15a==2 & q15c==6)) & (q16a==1 | q16b==1)
 replace lstatus = 1 if !missing(lstatus) & (inrange(q13b,1,2) | q13c==1 | q13d==1 | q13e==1)
@@ -1185,8 +1206,8 @@ replace occup_isco = ""     if occup_isco == "9900"   // unclassifiable: set mis
     gen double wage_no_compen = q86b_cash if lstatus==1 & empstat==1 & !inlist(q53,1,6) & q86b_cash>0
     replace wage_no_compen = q87d_tzs if lstatus==1 & q25==2 & q53!=2 & inrange(q87d_period,1,2)
     replace wage_no_compen = q88d_tzs if lstatus==1 & q25==3 & q53!=3 & inrange(q88d_priod,1,2)
-    * GLD: confirmed non-paid employees have zero wages; other missing earnings remain missing.
-    replace wage_no_compen = 0 if empstat == 2 & lstatus == 1
+    * Following the 18 Dec review guidance, unpaid employee wages are missing.
+    replace wage_no_compen = . if empstat == 2 & lstatus == 1
     label var wage_no_compen "Cash wage or net self-employment income, main job"
 *</_wage_no_compen_>
 
@@ -1477,8 +1498,7 @@ replace occup_isco_2 = ""     if occup_isco_2 == "9900"   // unclassifiable: set
 
 *<_wage_no_compen_2_>
 	gen double wage_no_compen_2 = .
-    * Only confirmed unpaid secondary jobs have known zero earnings; other earnings are unavailable.
-    replace wage_no_compen_2 = 0 if empstat_2 == 2 & lstatus == 1
+    * No separately attributable secondary earnings; unpaid earnings also remain missing.
 	label var wage_no_compen_2 "Last wage payment secondary job 7 day recall"
 *</_wage_no_compen_2_>
 
