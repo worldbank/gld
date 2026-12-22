@@ -55,6 +55,10 @@ https://www.nbs.go.tz/nbs/takwimu/labour/KILM_with_Policy_Brief%202020_21_ILFS%2
 * Date: 2026-12-18 - Identify agricultural employers from regular paid employees in both jobs; preserve explicit non-agricultural status.
 * Date: 2026-12-18 - Set both hours to missing for impossible combined weekly totals; correct household count.
 
+* Date: 2026-12-22 - Following review guidance, leave unpaid earnings missing; document primary completion assumptions and secondary mapping.
+
+* Date: 2026-12-22 - Cap combined weekly hours at 180 by reducing secondary hours only; supersedes the 168-hour missing-value rule.
+
 </_Version Control_>
 -------------------------------------------------------------------------*/
 
@@ -786,7 +790,14 @@ label var ed_mod_age "Education module application age"
 
 *<_educat7_>
     * Q11B distinguishes completion from current attendance and dropout.
-    * Accept reported completion at Std 6 or 7 across primary-school regimes.
+    * Standard 6 or 7 counts as primary complete only when completion is reported.
+    * The six- and seven-year primary systems coexist across areas and cohorts;
+    * the respondent's historical school system cannot be identified reliably.
+    * This common threshold is an approximation, not verified attainment.
+    * Users may apply an alternative cohort/grade mapping using source Q11B/Q11D.
+    * Form IV completes ordinary (lower) secondary, but is secondary incomplete
+    * in the GLD broad grouping; Form V attendance enters secondary complete.
+    * ISCED attainment is coded separately. The Form IV choice is retained for review.
     gen byte educat7 = .
     replace educat7 = 1 if Q11B == 4 | Q11D == 0
     replace educat7 = 2 if inrange(Q11D,1,5) | (inrange(Q11D,6,7) & inlist(Q11B,2,3))
@@ -1230,8 +1241,8 @@ label var occup_orig "Original occupation record primary job 7 day recall"
     gen double wage_no_compen = Q43B_CASH if lstatus==1 & empstat==1 & Q43B_CASH>0 & Q33!=1
     replace wage_no_compen = Q44D_TSH if lstatus==1 & inlist(Q21,2,3,7) & !inlist(Q33,2,3,7) & inrange(Q44D_PERIOD,1,2)
     replace wage_no_compen = Q45D_TSH if lstatus==1 & inlist(Q21,4,5,6) & !inlist(Q33,4,5,6) & inrange(Q45D_PRIOD,1,2)
-    * GLD: confirmed non-paid employees have zero wages; other missing earnings remain missing.
-    replace wage_no_compen = 0 if empstat == 2 & lstatus == 1
+    * Following the 18 Dec review guidance, unpaid employee wages are missing.
+    replace wage_no_compen = . if empstat == 2 & lstatus == 1
     label var wage_no_compen "Cash wage or net self-employment income, main job"
 *</_wage_no_compen_>
 
@@ -1443,8 +1454,7 @@ label var occup_orig_2 "Original occupation record, secondary job 7 day recall"
 
 *<_wage_no_compen_2_>
 	gen double wage_no_compen_2 = .
-    * Only confirmed unpaid secondary jobs have known zero earnings; other earnings are unavailable.
-    replace wage_no_compen_2 = 0 if empstat_2 == 2 & lstatus == 1
+    * No separately attributable secondary earnings; unpaid earnings also remain missing.
 	label var wage_no_compen_2 "Last wage payment secondary job 7 day recall"
 *</_wage_no_compen_2_>
 
@@ -1458,14 +1468,15 @@ label var occup_orig_2 "Original occupation record, secondary job 7 day recall"
 
 *<_whours_2_>
 	gen whours_2 = Q40D_TOTAL if !missing(empstat_2)
-    * If the combined actual hours exceed the hours in a week, neither value is reliable.
-    * Five such records in the 18 Dec 2026 diagnostics; do not alter employment status.
-    tempvar invalid_combined_hours
-    gen byte `invalid_combined_hours' = !missing(whours, whours_2) & whours + whours_2 > 168
-    count if `invalid_combined_hours'
-    replace whours = . if `invalid_combined_hours'
-    replace whours_2 = . if `invalid_combined_hours'
-    drop `invalid_combined_hours'
+    * Following the Dec 2026 review, cap combined reported hours at 180 by
+    * reducing secondary hours only; preserve the main job and labor status.
+    * The 22 Dec raw diagnostics found two totals above 180 (181 and 182);
+    * three additional totals between 169 and 180 are retained as reported.
+    * The 180 cutoff is a cleaning convention, not a feasible weekly total.
+    * Guard against negative secondary hours if the main job exceeds the cap.
+    count if !missing(whours, whours_2) & whours + whours_2 > 180 & whours <= 180
+    replace whours_2 = 180 - whours if !missing(whours, whours_2) & ///
+        whours + whours_2 > 180 & whours <= 180
 	label var whours_2 "Hours of work in last week secondary job 7 day recall"
 *</_whours_2_>
 
