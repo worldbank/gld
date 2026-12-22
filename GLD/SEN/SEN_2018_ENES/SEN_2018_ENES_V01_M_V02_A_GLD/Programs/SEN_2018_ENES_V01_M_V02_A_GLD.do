@@ -16,8 +16,8 @@
 <_Survey Title_>				[SurveyName] </_Survey Title_>
 <_Survey Year_>					[Year of start of the survey] </_Survey Year_>
 <_Study ID_>					[Microdata Library ID if present] </_Study ID_>
-<_Sample size (HH)_>   		    [12,682] </_Sample size (HH)_>
-<_Sample size (IND)_>   		[111,665] </_Sample size (IND)_>
+<_Data collection from_>			[MM/YYYY] </_Data collection from_>
+<_Data collection to_>				[MM/YYYY] </_Data collection to_>
 <_Source of dataset_> 				[Source of data, e.g. NSO] </_Source of dataset_>
 <_Sample size (HH)_> 				[#] </_Sample size (HH)_>
 <_Sample size (IND)_> 				[#] </_Sample size (IND)_>
@@ -36,9 +36,10 @@
 
 -----------------------------------------------------------------------
 <_Version Control_>
-* Date: [2026-12-16] - SEN_2018_ENES_V01_M_V02
-* Revised education, labor force and employment status harmonization.
-* Corrected weekly hours calculation and employment universe restrictions.
+
+
+* Date: [2026-12-16] - SEN_2018_ENES_V01_M_V02 - Corrected weekly hours calculation.
+* Date: [2026-12-22] - SEN_2018_ENES_V01_M_V02 - Documented the seven-day internship/apprenticeship question and raw variable name.
 </_Version Control_>
 
 -------------------------------------------------------------------------*/
@@ -1036,6 +1037,7 @@ foreach ed_var of local ed_vars {
 
 {
 *<_lstatus_>
+	* Questionnaire C4b (internship/apprenticeship in the last 7 days) is named c4c in the raw data.
 	** Employed **
 	
 	* Employed should be anyone who says yes to the c (7 day) questions c1 to c5 
