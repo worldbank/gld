@@ -36,8 +36,9 @@
 
 -----------------------------------------------------------------------
 <_Version Control_>
-* Date: [2026-12-16] - SEN_2022_ENES_V01_M_V02 - Updated industry, occupation, and employment sector harmonization using modules D, E, and F.
+2026-12-10 | SEN_2022_ENES_V01_M_V02_A | Updated industry, occupation, and employment sector harmonization using modules D, E, and F.
 * Date: [2026-12-16] - SEN_2022_ENES_V01_M_V02 - Corrected weekly hours and contract coding.
+* Date: [2026-12-22] - SEN_2022_ENES_V01_M_V02 - Documented the seven-day internship/apprenticeship question and raw variable name.
 </_Version Control_>
 
 -------------------------------------------------------------------------*/
@@ -976,6 +977,7 @@ foreach ed_var of local ed_vars {
 *</_lstatus_note_>
 
 *<_lstatus_>
+	* Questionnaire C4b (internship/apprenticeship in the last 7 days) is named c4c in the raw data.
 	gen byte lstatus = .
 	*c5c includes people working on their own things at home , there is no information on whether they sell or not. c1c==1 | c4c==1 | c7==1| c5c==1 
 	* Include both interns and apprentices working during the last 7 days.
