@@ -421,7 +421,7 @@ label var subnatid1 "Subnational ID at First Administrative Level"
 
 
 *<_marital_>
-	gen byte marital = mart_d
+	gen marital = mart_d
 	recode marital (200 300=1) (100=2) (410 420=4) (500=5)
 	label var marital "Marital status"
 	la de lblmarital 1 "Married" 2 "Never Married" 3 "Living together" 4 "Divorced/Separated" 5 "Widowed"

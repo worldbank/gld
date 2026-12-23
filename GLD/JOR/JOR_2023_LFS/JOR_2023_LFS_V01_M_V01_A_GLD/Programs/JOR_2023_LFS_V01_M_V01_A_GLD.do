@@ -15,11 +15,12 @@
 <_Survey Title_>				[LFS] </_Survey Title_>
 <_Survey Year_>					[2023] </_Survey Year_>
 <_Study ID_>					[n/a] </_Study ID_>
-<_Data collection from_>			[2023] </_Data collection from_>
-<_Data collection to_>				[2023] </_Data collection to_>
+<_Data collection from_>			[Q12023] </_Data collection from_>
+<_Data collection to_>				[Q12023] </_Data collection to_>
 <_Source of dataset_> 				[JOR NSO] </_Source of dataset_>
 <_Sample size (HH)_> 				[N/A] </_Sample size (HH)_>
-<_Sample size (IND)_> 				[] </_Sample size (IND)_>
+<_Sample size (IND)_> 				[60,750
+] </_Sample size (IND)_>
 <_Sampling method_> 				[n/a] </_Sampling method_>
 <_Geographic coverage_> 			[National] </_Geographic coverage_>
 <_Currency_> 					[Jordan Dinar] </_Currency_>

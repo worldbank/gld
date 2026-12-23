@@ -19,7 +19,7 @@
 <_Data collection to_>				[2021] </_Data collection to_>
 <_Source of dataset_> 				[JOR NSO] </_Source of dataset_>
 <_Sample size (HH)_> 				[N/A] </_Sample size (HH)_>
-<_Sample size (IND)_> 				[] </_Sample size (IND)_>
+<_Sample size (IND)_> 				[259,950] </_Sample size (IND)_>
 <_Sampling method_> 				[n/a] </_Sampling method_>
 <_Geographic coverage_> 			[National] </_Geographic coverage_>
 <_Currency_> 					[Jordan Dinar] </_Currency_>
