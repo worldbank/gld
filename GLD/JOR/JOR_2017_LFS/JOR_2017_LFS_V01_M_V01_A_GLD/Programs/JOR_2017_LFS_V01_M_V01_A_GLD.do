@@ -412,7 +412,7 @@ label var weight "Survey sampling weight"
 
 *<_relationharm_>
 	gen relationharm =q203
-	recode relationharm 1=2 2=3 3=4 4/6=5 7/8=6 0=1
+	recode relationharm 1=2 2=3 3=4 4/7=5 8/10=6 0=1
 	label var relationharm "Relationship to the head of household - Harmonized"
 	la de lblrelationharm  1 "Head of household" 2 "Spouse" 3 "Children" 4 "Parents" 5 "Other relatives" 6 "Other and non-relatives"
 	label values relationharm  lblrelationharm
@@ -1148,6 +1148,7 @@ replace whours= . if lstatus != 1
 *<_contract_>
 	gen byte contract = q252
 	recode contract 2=1 .=0
+	replace contract=. if lstatus!=1
 	label var contract "Employment has contract primary job 7 day recall"
 	la de lblcontract 0 "Without contract" 1 "With contract"
 	label values contract lblcontract
@@ -1157,6 +1158,7 @@ replace whours= . if lstatus != 1
 *<_healthins_>
 	gen byte healthins = q2542
 	recode healthins 2=0 8=0
+	replace healthins=. if lstatus!=1
 	label var healthins "Employment has health insurance primary job 7 day recall"
 	la de lblhealthins 0 "Without health insurance" 1 "With health insurance"
 	label values healthins lblhealthins
@@ -1166,6 +1168,7 @@ replace whours= . if lstatus != 1
 *<_socialsec_>
 	gen byte socialsec = 2541
 	recode socialsec 2=0 8=0
+	replace socialsec=. if lstatus!=1
 	label var socialsec "Employment has social security insurance primary job 7 day recall"
 	la de lblsocialsec 1 "With social security" 0 "Without social secturity"
 	label values socialsec lblsocialsec
